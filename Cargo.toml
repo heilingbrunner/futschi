@@ -6,7 +6,6 @@ rust-version = "1.99"
 description = "Photo browser for the Fujifilm X100V"
 
 [dependencies]
-gphoto2 = "3.4"
 libc = "0.2"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 # Rune is pre-release: all three lines must always share the same revision.
@@ -15,6 +14,10 @@ rune-kit = { git = "https://github.com/anomalyco/rune", rev = "8a030517d65d4c45f
 rune-jpeg = { git = "https://github.com/anomalyco/rune", rev = "8a030517d65d4c45fa9485a3a95435629dc55cef" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+# src/camera/gp.rs loads libgphoto2 by itself; the tests compare what it declares with this.
+[dev-dependencies]
+gphoto2 = "3.4"
 
 [profile.dev.package."*"]
 opt-level = 2

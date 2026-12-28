@@ -50,6 +50,8 @@ pub enum Event {
     Searching,
     /// A camera is there but can't be used.
     Trouble(Text),
+    /// libgphoto2 is not installed.
+    NoLibrary,
     Connected(String),
     /// What is on the card. Until `done`, folders not read yet are as they were last time.
     Listed {
@@ -247,7 +249,7 @@ impl Link {
 
     fn run(&mut self, connector: &mut dyn Connector) {
         // Only changes are reported, not every look.
-        let mut last: Option<Option<Text>> = None;
+        let mut last: Option<Option<CamError>> = None;
         while !self.quit {
             let trouble = match connector.connect() {
                 Ok(Some(mut camera)) => {
@@ -255,7 +257,7 @@ impl Link {
                     self.send(Event::Connected(camera.model()));
                     match self.serve(&mut *camera) {
                         Ok(()) => continue,
-                        Err(CamError::Other(e)) => Some(e),
+                        Err(e @ CamError::Other(_)) => Some(e),
                         Err(_) => {
                             self.end_batch(End::Lost);
                             self.queue = Queue::default();
@@ -265,10 +267,14 @@ impl Link {
                     }
                 }
                 Ok(None) => None,
-                Err(e) => Some(e.text()),
+                Err(e) => Some(e),
             };
             if last.as_ref() != Some(&trouble) {
-                self.send(trouble.clone().map_or(Event::Searching, Event::Trouble));
+                self.send(match trouble.clone() {
+                    None => Event::Searching,
+                    Some(CamError::NoLibrary) => Event::NoLibrary,
+                    Some(e) => Event::Trouble(e.text()),
+                });
                 last = Some(trouble);
             }
             self.receive(true);
@@ -302,8 +308,8 @@ impl Link {
         let last = self.last.clone().filter(|(m, _)| *m == model);
         let last = last.map_or_else(|| self.cache.listing(&model), |(_, files)| files);
         if !last.is_empty() {
-            self.ask_all(&last);
             self.send(Event::Listed { files: last.clone(), done: false });
+            self.ask_all(&last);
         }
         let mut old: HashMap<String, Vec<RemoteFile>> = HashMap::new();
         for file in last {
@@ -351,9 +357,9 @@ impl Link {
         }
         self.queue.complete = true;
         self.cache.put_listing(&model, &files);
+        self.send(Event::Listed { files: files.clone(), done: true });
         self.ask_all(&files);
-        self.last = Some((model, files.clone()));
-        self.send(Event::Listed { files, done: true });
+        self.last = Some((model, files));
         Ok(())
     }
 
@@ -428,7 +434,7 @@ impl Link {
             Ok(saved) => self.send(Event::FileDone(file, Ok(saved))),
             Err(CamError::Other(e)) => self.send(Event::FileDone(file, Err(e))),
             Err(CamError::Cancelled) => {}
-            Err(CamError::Disconnected) => return Err(CamError::Disconnected),
+            Err(e @ (CamError::Disconnected | CamError::NoLibrary)) => return Err(e),
         }
         Ok(())
     }
@@ -537,6 +543,21 @@ mod tests {
         let gone = std::path::Path::new("/definitely/not/here");
         w.commands.send(Command::Download(batch(vec![Arc::new(a)], gone))).unwrap();
         until(&w, |e| matches!(e, Event::BatchDone(End::Refused(_))));
+    }
+
+    #[test]
+    fn a_missing_library_is_reported_once_and_looked_for_again() {
+        struct Late(u32, FakeConnector);
+        impl Connector for Late {
+            fn connect(&mut self) -> Result<Option<Box<dyn Backend>>, CamError> {
+                self.0 += 1;
+                if self.0 < 3 { Err(CamError::NoLibrary) } else { self.1.connect() }
+            }
+        }
+        let late = Late(0, FakeConnector(FakeCamera::with(vec![file("/1", "A.JPG", 100, 5)])));
+        let w = Worker::spawn(move || Box::new(late), ThumbCache::new(None), Arc::new(|| {}));
+        assert!(matches!(until(&w, |_| true), Event::NoLibrary));
+        assert!(matches!(until(&w, |_| true), Event::Connected(_)));
     }
 
     #[test]

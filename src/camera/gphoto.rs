@@ -11,9 +11,8 @@ use std::path::{Path, PathBuf};
 use std::{ptr, slice};
 
 use gp::CameraFileType;
-use gphoto2::libgphoto2_sys as gp;
 
-use super::{Backend, CamError, Connector, Control};
+use super::{Backend, CamError, Connector, Control, gp};
 use crate::exif;
 use crate::lang::Text;
 use crate::model::{Kind, RemoteFile};
@@ -26,6 +25,9 @@ pub struct GphotoConnector;
 
 impl Connector for GphotoConnector {
     fn connect(&mut self) -> Result<Option<Box<dyn Backend>>, CamError> {
+        if !gp::load() {
+            return Err(CamError::NoLibrary);
+        }
         // SAFETY: the pointers are fresh from libgphoto2 and owned by `camera`, which frees them.
         let (mut camera, code) = unsafe {
             let mut raw = ptr::null_mut();
@@ -269,7 +271,7 @@ impl GphotoCamera {
             }
             sink.done += data.len() as u64;
             (sink.control.progress)(sink.done);
-            gp::GP_OK as c_int
+            gp::GP_OK
         }
 
         let mut sink = Sink { out, done: 0, error: None, control };

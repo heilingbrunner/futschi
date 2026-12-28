@@ -1,5 +1,6 @@
 //! What differs between Linux, macOS and Windows.
 
+use std::ffi::{CStr, c_void};
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
@@ -69,11 +70,49 @@ pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
     }
 }
 
-pub use sys::{free_space, local_time, use_bundled_camera_drivers};
+pub use sys::{free_space, local_time, open_library, use_bundled_camera_drivers};
+
+/// An open library. It is never closed, so what is in it can always be used.
+pub struct Opened(*mut c_void);
+
+impl Opened {
+    /// Where a function is.
+    pub fn function(&self, name: &CStr) -> Option<*mut c_void> {
+        Some(sys::function(self.0, name)).filter(|found| !found.is_null())
+    }
+}
+
+/// Where libgphoto2 comes from when Futschi finds none.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LibraryFrom {
+    /// The packages of a Linux distribution.
+    System,
+    Homebrew,
+    /// Futschi.app should have it.
+    App,
+    /// On Windows it comes in the zip with Futschi, or from MSYS2.
+    Zip,
+}
+
+pub fn library_from() -> LibraryFrom {
+    match bundled_libraries() {
+        Some(_) => LibraryFrom::App,
+        None if cfg!(target_os = "macos") => LibraryFrom::Homebrew,
+        None if cfg!(windows) => LibraryFrom::Zip,
+        None => LibraryFrom::System,
+    }
+}
+
+/// Where Futschi.app has its libraries; `None` outside of it.
+pub fn bundled_libraries() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok().filter(|_| cfg!(target_os = "macos"))?;
+    let programs = exe.parent().filter(|dir| dir.ends_with("Contents/MacOS"))?;
+    Some(programs.with_file_name("Frameworks"))
+}
 
 #[cfg(unix)]
 mod sys {
-    use std::ffi::CString;
+    use std::ffi::{CStr, CString, c_void};
     use std::io;
     use std::os::unix::ffi::OsStrExt;
     use std::path::Path;
@@ -116,26 +155,41 @@ mod sys {
         }
     }
 
+    pub fn open_library(name: &Path) -> Option<super::Opened> {
+        let name = c(name).ok()?;
+        // SAFETY: the name is NUL-terminated; what Futschi loads does nothing by being loaded.
+        let library = unsafe { libc::dlopen(name.as_ptr(), libc::RTLD_NOW) };
+        (!library.is_null()).then_some(super::Opened(library))
+    }
+
+    /// Also looks in the libraries that `library` uses. Null when it isn't there.
+    pub fn function(library: *mut c_void, name: &CStr) -> *mut c_void {
+        // SAFETY: the library is open and the name NUL-terminated.
+        unsafe { libc::dlsym(library, name.as_ptr()) }
+    }
+
     /// Points libgphoto2 at the drivers in Futschi.app: it only knows where they were when it was
-    /// built. Must run before anything uses it, and before there are other threads.
-    pub fn use_bundled_camera_drivers() {
+    /// built. False if it surely has none.
+    pub fn use_bundled_camera_drivers() -> bool {
         // Outside a bundle, and on Linux, libgphoto2 is installed with its drivers.
         #[cfg(target_os = "macos")]
         if let Some(contents) = std::env::current_exe().ok().as_deref().and_then(|exe| exe.parent()?.parent()) {
             for (name, dir) in [("CAMLIBS", "Resources/camlibs"), ("IOLIBS", "Resources/iolibs")] {
                 let dir = contents.join(dir);
-                if dir.is_dir() {
+                // Only the first time, which is when Futschi starts.
+                if dir.is_dir() && std::env::var_os(name).is_none_or(|now| now != dir) {
                     // SAFETY: no other thread is running yet.
                     unsafe { std::env::set_var(name, dir) };
                 }
             }
         }
+        true
     }
 }
 
 #[cfg(windows)]
 mod sys {
-    use std::ffi::{CString, c_char, c_int};
+    use std::ffi::{CStr, CString, c_char, c_int, c_void};
     use std::os::windows::ffi::OsStrExt;
     use std::path::{Path, PathBuf};
     use std::{fs, io, ptr};
@@ -147,6 +201,8 @@ mod sys {
     unsafe extern "system" {
         fn MoveFileExW(from: *const u16, to: *const u16, flags: u32) -> i32;
         fn GetDiskFreeSpaceExW(dir: *const u16, free: *mut u64, total: *mut u64, all_free: *mut u64) -> i32;
+        fn LoadLibraryW(name: *const u16) -> *mut c_void;
+        fn GetProcAddress(library: *mut c_void, name: *const c_char) -> *mut c_void;
     }
 
     unsafe extern "C" {
@@ -180,18 +236,32 @@ mod sys {
         }
     }
 
+    pub fn open_library(name: &Path) -> Option<super::Opened> {
+        // SAFETY: the name is NUL-terminated; what Futschi loads does nothing by being loaded.
+        let library = unsafe { LoadLibraryW(wide(name).as_ptr()) };
+        (!library.is_null()).then_some(super::Opened(library))
+    }
+
+    /// Null when it isn't there.
+    pub fn function(library: *mut c_void, name: &CStr) -> *mut c_void {
+        // SAFETY: the library is open and the name NUL-terminated.
+        unsafe { GetProcAddress(library, name.as_ptr()) }
+    }
+
     /// Points libgphoto2 at the drivers next to the program: it only knows where they were when
-    /// it was built. Must run before anything uses it.
-    pub fn use_bundled_camera_drivers() {
-        let Some(lib) = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join("lib"))) else { return };
-        for (name, kind) in [(c"CAMLIBS", "libgphoto2"), (c"IOLIBS", "libgphoto2_port")] {
+    /// it was built. False if there are none, and nobody said where others are.
+    pub fn use_bundled_camera_drivers() -> bool {
+        let lib = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join("lib")));
+        [(c"CAMLIBS", "libgphoto2"), (c"IOLIBS", "libgphoto2_port")].into_iter().all(|(name, kind)| {
             // The drivers are in a folder named after the version.
-            let Some(dir) = first_dir(&lib.join(kind)) else { continue };
-            let Some(dir) = dir.to_str().and_then(|d| CString::new(d).ok()) else { continue };
+            let dir = lib.as_ref().and_then(|lib| first_dir(&lib.join(kind)));
+            let Some(dir) = dir.and_then(|dir| CString::new(dir.to_str()?).ok()) else {
+                return name.to_str().is_ok_and(|name| std::env::var_os(name).is_some());
+            };
             // SAFETY: both are NUL-terminated. The C library keeps its own copy of the
             // environment, which `std::env::set_var` doesn't reach.
-            unsafe { _putenv_s(name.as_ptr(), dir.as_ptr()) };
-        }
+            unsafe { _putenv_s(name.as_ptr(), dir.as_ptr()) == 0 }
+        })
     }
 
     fn first_dir(dir: &Path) -> Option<PathBuf> {

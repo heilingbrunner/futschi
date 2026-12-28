@@ -30,7 +30,10 @@ def pack(profile, suffix):
     out = DIST / name
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    shutil.copy2(ROOT / "target" / TARGET / profile / "futschi", out)
+    program = Path(shutil.copy2(ROOT / "target" / TARGET / profile / "futschi", out))
+    # It loads libgphoto2 by itself, to say so when it is missing; see src/camera/gp.rs.
+    if "libgphoto2" in subprocess.run(["readelf", "-d", program], check=True, capture_output=True, text=True).stdout:
+        raise SystemExit("futschi is linked with libgphoto2, so it won't start without it")
     shutil.copy2(ROOT / "README.md", out)
     archive = DIST / f"{name}.tar.gz"
     with tarfile.open(archive, "w:gz") as tar:

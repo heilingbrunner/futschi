@@ -42,7 +42,7 @@ Other models may work through libgphoto2's generic PTP driver.
 
 ## Installing
 
-**Linux** needs libgphoto2:
+**Linux** needs libgphoto2. Without it, Futschi only shows how to install it:
 
 ```sh
 sudo pacman -S libgphoto2          # Arch
@@ -69,7 +69,7 @@ Settings › Privacy & Security with **Open Anyway**. If it still doesn't start:
 | "Futschi is damaged and can't be opened" | Download the zip again from the release page. If the message stays, remove the download mark, as below |
 | "not supported on this Mac", "Bad CPU type" | Take the file for the other processor, as in the table above |
 | It needs a newer macOS | Update to macOS 14 or later |
-| "Library not loaded: …libgphoto2…" | Only when installed with `cargo install`: `brew install libgphoto2` |
+| Futschi says that libgphoto2 is missing | Installed with `cargo install`: `brew install libgphoto2`. Futschi.app: download it again |
 | Nothing, or it closes at once | Start it in the Terminal, as below, to see why |
 
 These are for the Terminal, with Futschi.app in the Applications folder. The first removes the mark
@@ -85,16 +85,19 @@ macOS opens cameras by itself. If Futschi says that the camera can't be opened, 
 Image Capture and plug the camera in again. If that doesn't help, run `killall ptpcamerad` in the
 Terminal, which ends the part of macOS that holds the camera; macOS may start it again by itself.
 
-**Windows** needs nothing else installed, but its own camera driver keeps other programs out. Give
-the camera the WinUSB driver with [Zadig](https://zadig.akeo.ie). After that, Windows itself no
-longer shows the camera until you remove the driver in the Device Manager.
+**Windows** needs nothing else installed. Unpack the whole zip and leave futschi.exe next to the other
+files; without them, it only says that libgphoto2 is missing.
+
+Windows' own camera driver keeps other programs out. Give the camera the WinUSB driver with
+[Zadig](https://zadig.akeo.ie). After that, Windows itself no longer shows the camera until you remove
+the driver in the Device Manager.
 
 The camera has only been tried on Linux so far. On a Mac, the app failed to start when first tried;
 the cause is not known yet.
 
 ## Building
 
-Needs [rustup](https://rustup.rs), clang, pkg-config and libgphoto2 with its headers.
+Needs [rustup](https://rustup.rs). The tests also need clang, pkg-config and libgphoto2 with its headers.
 
 ```sh
 cargo run --release                       # the app
@@ -110,13 +113,13 @@ scripts/build-linux.py --profile release-z   # optimized for size; release-2 is 
 
 `cargo install` installs for the system it runs on:
 
-- **macOS** needs `brew install libgphoto2 pkgconf` first. The result is a plain program, not a
-  Futschi.app.
+- **macOS**: the result is a plain program, not a Futschi.app, and needs `brew install libgphoto2`
+  to talk to cameras.
 - **Windows** needs [MSYS2](https://www.msys2.org) with these packages, and `C:\msys64\clang64\bin`
   in the `PATH`, for building and for running:
 
   ```sh
-  pacman -S mingw-w64-clang-x86_64-{clang,lld,pkgconf,libgphoto2}
+  pacman -S mingw-w64-clang-x86_64-{clang,lld,libgphoto2}
   ```
 
   Then, in PowerShell:
@@ -125,8 +128,8 @@ scripts/build-linux.py --profile release-z   # optimized for size; release-2 is 
   cargo install --path . --root "$HOME\.local" --target x86_64-pc-windows-gnullvm
   ```
 
-  For Futschi to find the camera, copy the folders `libgphoto2` and `libgphoto2_port` from
-  `C:\msys64\clang64\lib` into `.local\bin\lib` in your user folder.
+  Futschi says that libgphoto2 is missing until you also copy the folders `libgphoto2` and
+  `libgphoto2_port` from `C:\msys64\clang64\lib` into `.local\bin\lib` in your user folder.
 
 `.github/workflows/release.yml` builds Linux, Windows and macOS on GitHub for every `v*` tag.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds futschi for Windows on Linux and packs it with everything it needs.
 
-Needs clang, lld, llvm and pkg-config. libgphoto2 comes ready-made from MSYS2
+Needs clang, lld and llvm. libgphoto2 comes ready-made from MSYS2
 (its CLANG64 packages) into target/msys2; the result is target/dist/futschi-windows-x86_64.zip,
 or with another --profile, such as release-z, futschi-windows-x86_64-z.zip.
 """
@@ -109,10 +109,6 @@ def build(profile):
     env = os.environ | {
         f"CARGO_TARGET_{suffix.upper()}_LINKER": str(linker),
         f"CARGO_TARGET_{suffix.upper()}_RUSTFLAGS": f"-Cdlltool={shutil.which('llvm-dlltool')}",
-        f"PKG_CONFIG_ALLOW_CROSS_{suffix}": "1",
-        f"PKG_CONFIG_LIBDIR_{suffix}": str(SYSROOT / "lib/pkgconfig"),
-        f"PKG_CONFIG_SYSROOT_DIR_{suffix}": str(MSYS),
-        f"BINDGEN_EXTRA_CLANG_ARGS_{suffix}": f"--target=x86_64-w64-mingw32 --sysroot={SYSROOT} -I{SYSROOT}/include",
     }
     subprocess.run(["cargo", "build", "--profile", profile, "--locked", "--target", TARGET], cwd=ROOT, env=env, check=True)
 
@@ -120,6 +116,11 @@ def build(profile):
 def imports(file):
     out = subprocess.run(["llvm-objdump", "-p", file], check=True, capture_output=True, text=True).stdout
     return re.findall(r"DLL Name: (\S+)", out)
+
+
+def exports(file):
+    out = subprocess.run(["llvm-readobj", "--coff-exports", file], check=True, capture_output=True, text=True).stdout
+    return set(re.findall(r"^\s*Name: (\S+)", out, re.M))
 
 
 def pack(profile, suffix):
@@ -139,6 +140,12 @@ def pack(profile, suffix):
             source = SYSROOT / "bin" / dll
             if source.exists() and not (out / dll).exists():
                 todo.append(shutil.copy2(source, out))
+    # Futschi loads libgphoto2 when it runs, so make sure that it is there with all that is needed.
+    wanted = re.findall(r"^\s*(gp_\w+)\(.*;$", (ROOT / "src/camera/gp.rs").read_text(), re.M)
+    there = exports(out / "libgphoto2-6.dll") | exports(out / "libgphoto2_port-12.dll")
+    missing = [name for name in wanted if name not in there]
+    if missing or len(wanted) < 20:
+        raise SystemExit(f"libgphoto2 lacks {missing}")
     shutil.copytree(SYSROOT / "share/licenses", out / "licenses")
     shutil.copy2(ROOT / "README.md", out)
     archive = DIST / f"{name}.zip"

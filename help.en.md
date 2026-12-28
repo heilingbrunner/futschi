@@ -89,10 +89,15 @@ Models that are not listed may work as well. With some old models, downloads may
 
 ## If something doesn't work
 
-**Futschi doesn't start on Linux.** It needs the camera library libgphoto2. Install it with
+**Futschi says that libgphoto2 is missing.** On Linux it needs this camera library. Install it with
 - `sudo pacman -S libgphoto2` on Arch, 
 - `sudo dnf install libgphoto2` on Fedora
 - `sudo apt install libgphoto2-6t64` on Ubuntu 24.04
+
+On a Mac, download Futschi.app again. If you installed Futschi with `cargo install`, enter
+`brew install libgphoto2` in the Terminal.
+
+On Windows, unpack the whole zip and start futschi.exe from there: it needs the other files next to it.
 
 **Futschi doesn't start on a Mac.** Macs refuse it at first, because it is not registered with Apple.
 
@@ -104,6 +109,19 @@ Models that are not listed may work as well. With some old models, downloads may
   Apple M1 and later, `x86_64` for Intel. Futschi needs macOS 14 or later.
 - If nothing happens, enter `/Applications/Futschi.app/Contents/MacOS/futschi` in the Terminal. It
   shows what went wrong.
+
+**Futschi doesn't start on Windows.** Windows warns about it at first, because it is not signed.
+Futschi needs a 64-bit Windows 10 or later.
+
+- If a blue window says "Windows protected your PC", choose **More info**, then **Run anyway**. Only do
+  it with a file from the release page.
+- If Smart App Control blocks Futschi, Windows allows no exception for a single app. You can only turn
+  Smart App Control off, in Windows Security › App & browser control. This turns it off for all apps,
+  and some versions of Windows only turn it on again after a reset.
+- If Windows says that a `.dll` file is missing, unpack the whole zip again and start futschi.exe from
+  the new folder. To start it from the desktop, make a shortcut; don't move futschi.exe itself.
+- If futschi.exe is gone after unpacking, the virus scanner may have removed it. Look in Windows
+  Security › Virus & threat protection › Protection history.
 
 **The camera is not found.** Check the connection mode above. The camera only uses a new mode
 after you unplug it and plug it in again. Try another cable or a USB port directly on the computer.

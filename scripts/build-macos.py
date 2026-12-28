@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds Futschi.app for macOS on Linux, for Apple and for Intel processors.
 
-Needs clang, llvm and pkg-config. libgphoto2 and what it uses come ready-made from Homebrew into
+Needs llvm. libgphoto2 and what it uses come ready-made from Homebrew into
 target/macos; the results are target/dist/futschi-macos-arm64.zip and futschi-macos-x86_64.zip,
 or with another --profile, such as release-z, futschi-macos-arm64-z.zip and so on.
 """
@@ -109,7 +109,7 @@ def install(arch):
     """Unpacks the packages into one directory and lets the libraries find each other in a bundle."""
     root = WORK / arch
     shutil.rmtree(root, ignore_errors=True)
-    wanted = re.compile(r"(include/.*|lib/[^/]*\.dylib|lib/pkgconfig/.*|lib/libgphoto2.*\.so)")
+    wanted = re.compile(r"(lib/[^/]*\.dylib|lib/libgphoto2.*\.so)")
     legal = re.compile(r"(COPYING|LICENSE)[^/]*")
     for name, sums in PACKAGES.items():
         with tarfile.open(fileobj=io.BytesIO(bottle(name, sums[list(TARGETS).index(arch)]))) as tar:
@@ -123,9 +123,6 @@ def install(arch):
                 else:
                     continue
                 tar.extract(member, root, filter="data")
-    for file in root.glob("lib/pkgconfig/*.pc"):
-        text = re.sub(r"@@HOMEBREW_CELLAR@@/[^/\s]+/[^/\s]+|@@HOMEBREW_PREFIX@@/opt/[^/\s]+", str(root), file.read_text())
-        file.write_text(text)
     for file in [*root.glob("lib/*.dylib"), *(f for d in DRIVERS.values() for f in root.glob(d))]:
         if file.is_symlink():
             continue
@@ -168,16 +165,12 @@ def build(sdk, profile):
     [linker] = sysroot.glob("lib/rustlib/*/bin/rust-lld")
     env = os.environ | {"SDKROOT": str(sdk), "MACOSX_DEPLOYMENT_TARGET": MACOS}
     command = ["cargo", "build", "--profile", profile, "--locked"]
-    for arch, target in TARGETS.items():
+    for target in TARGETS.values():
         suffix = target.replace("-", "_")
         flags = ["-Clinker-flavor=ld64.lld", "-Clink-arg=-undefined", "-Clink-arg=dynamic_lookup"]
         env |= {
             f"CARGO_TARGET_{suffix.upper()}_LINKER": str(linker),
             f"CARGO_TARGET_{suffix.upper()}_RUSTFLAGS": " ".join(flags),
-            f"PKG_CONFIG_ALLOW_CROSS_{suffix}": "1",
-            f"PKG_CONFIG_LIBDIR_{suffix}": str(WORK / arch / "lib/pkgconfig"),
-            # Only for the C headers: Linux and macOS agree on the types that libgphoto2 uses.
-            f"BINDGEN_EXTRA_CLANG_ARGS_{suffix}": "--target=x86_64-unknown-linux-gnu",
         }
         command += ["--target", target]
     subprocess.run(command, cwd=ROOT, env=env, check=True)
@@ -210,9 +203,13 @@ def pack(arch, profile, suffix):
                     todo.append(Path(shutil.copy2(root / "lib" / library.name, library)))
             elif not used.startswith(("/usr/lib/", "/System/")):
                 raise SystemExit(f"{used} is not in the bundle")
-    # The linker leaves unknown names to macOS, so make sure that none of them was libgphoto2's.
-    missing = re.findall(r"\b_gp_\w+ \(dynamically looked up\)", run("llvm-nm", "-m", "-u", contents / "MacOS/futschi"))
-    if missing:
+    # Futschi loads libgphoto2 when it runs, so make sure that it is there with all that is needed.
+    wanted = re.findall(r"^\s*(gp_\w+)\(.*;$", (ROOT / "src/camera/gp.rs").read_text(), re.M)
+    [library] = contents.glob("Frameworks/libgphoto2.6.dylib")
+    [port] = contents.glob("Frameworks/libgphoto2_port.*.dylib")
+    there = {line.split()[-1] for file in (library, port) for line in run("llvm-nm", "-g", "-U", file).splitlines() if line}
+    missing = [name for name in wanted if f"_{name}" not in there]
+    if missing or len(wanted) < 20:
         raise SystemExit(f"libgphoto2 lacks {missing}")
     shutil.copytree(root / "licenses", contents / "Resources/licenses")
     version = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]["version"]

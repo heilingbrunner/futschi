@@ -10,9 +10,10 @@ use rune::{Env, Key, KeyEvent, Mods, QuitReason, Runtime, Shell, Waker};
 
 use crate::cache::ThumbCache;
 use crate::camera::fake::{FakeCamera, FakeConnector, TempDir};
-use crate::camera::worker::{End, Worker};
+use crate::camera::worker::{End, Event, Worker};
 use crate::lang::Lang;
 use crate::model::{RemoteFile, file};
+use crate::platform::LibraryFrom;
 use crate::settings::{FontSize, Language, Theme};
 use crate::state::{App, Link, Transfer};
 
@@ -272,6 +273,30 @@ fn the_font_size_changes_at_once_and_fits() {
         let (dialog, choice) = (rect(&w, "settings-dialog"), rect(&w, "font-size"));
         assert!(choice[0] + choice[2] <= dialog[0] + dialog[2], "{name} sticks out");
     }
+}
+
+#[test]
+fn a_missing_library_is_explained() {
+    let mut w = Window::open(Vec::new());
+    w.rt.update(|s, _| s.event(Event::NoLibrary));
+    w.rt.frame(1.0 / 60.0);
+    let shown = |w: &Window, part: &str| {
+        w.rt.elements().iter().any(|e| e.accessible_name.as_deref().is_some_and(|name| name.contains(part)))
+    };
+    for (from, help) in [
+        (LibraryFrom::System, "sudo pacman -S libgphoto2"),
+        (LibraryFrom::Homebrew, "brew install libgphoto2"),
+        (LibraryFrom::App, "download it again"),
+        (LibraryFrom::Zip, "Unpack the whole zip"),
+    ] {
+        w.rt.update(|s, _| s.library_from = from);
+        w.rt.frame(1.0 / 60.0);
+        assert!(shown(&w, "libgphoto2 is missing") && shown(&w, help), "{from:?}");
+    }
+    // It was installed.
+    w.rt.update(|s, _| s.event(Event::Searching));
+    w.rt.frame(1.0 / 60.0);
+    assert!(!shown(&w, "libgphoto2"));
 }
 
 #[test]

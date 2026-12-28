@@ -2,6 +2,7 @@
 //! own thread; everything else sends it commands and reads its events.
 
 pub mod fake;
+mod gp;
 pub mod gphoto;
 pub mod shelf;
 pub mod worker;
@@ -18,6 +19,8 @@ pub enum CamError {
     /// The camera is gone or stopped answering; reconnecting is the only way on.
     Disconnected,
     Cancelled,
+    /// libgphoto2 is not installed; nothing goes without it.
+    NoLibrary,
     Other(Text),
 }
 
@@ -28,6 +31,7 @@ impl CamError {
                 Text::new("the camera was disconnected", "die Verbindung zur Kamera wurde getrennt")
             }
             CamError::Cancelled => Text::new("cancelled", "abgebrochen"),
+            CamError::NoLibrary => Text::new("libgphoto2 is missing", "libgphoto2 fehlt"),
             CamError::Other(e) => e,
         }
     }

@@ -10,7 +10,9 @@ pub fn view(s: &App, k: &Kit, width: f32) -> El {
     let (dot, name) = match &s.link {
         Link::Ready => (k.c.success.icon, s.model.clone()),
         Link::Reading => (k.c.warning.icon, s.model.clone()),
-        Link::Trouble(_) => (k.c.danger.icon, l.pick("Camera unavailable", "Kamera nicht verfügbar").into()),
+        Link::Trouble(_) | Link::NoLibrary => {
+            (k.c.danger.icon, l.pick("Camera unavailable", "Kamera nicht verfügbar").into())
+        }
         Link::Searching => (k.c.icon_faint, l.pick("No camera", "Keine Kamera").into()),
         Link::Lost => (k.c.warning.icon, format!("{} ({})", s.model, l.pick("disconnected", "getrennt"))),
     };

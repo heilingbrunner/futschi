@@ -92,11 +92,17 @@ kann das Herunterladen fehlschlagen.
 
 ## Wenn etwas nicht funktioniert
 
-**Futschi startet unter Linux nicht.** Es braucht die Kamera-Bibliothek libgphoto2. Installieren Sie
-sie mit 
+**Futschi meldet, dass libgphoto2 fehlt.** Unter Linux braucht es diese Kamera-Bibliothek. Installieren
+Sie sie mit 
 - `sudo pacman -S libgphoto2` unter Arch, 
 - `sudo dnf install libgphoto2` unter Fedora
 - `sudo apt install libgphoto2-6t64` unter Ubuntu 24.04
+
+Auf dem Mac laden Sie Futschi.app noch einmal herunter. Haben Sie Futschi mit `cargo install`
+installiert, geben Sie im Terminal `brew install libgphoto2` ein.
+
+Unter Windows entpacken Sie die ganze Zip-Datei und starten Sie futschi.exe von dort: Es braucht die
+anderen Dateien daneben.
 
 **Futschi startet auf dem Mac nicht.** Der Mac lehnt es zuerst ab, weil es nicht bei Apple
 registriert ist.
@@ -110,6 +116,22 @@ registriert ist.
   Prozessor: `arm64` für Apple M1 und neuer, `x86_64` für Intel. Futschi braucht macOS 14 oder neuer.
 - Passiert gar nichts, geben Sie im Terminal `/Applications/Futschi.app/Contents/MacOS/futschi` ein.
   Dort steht dann, was schiefgegangen ist.
+
+**Futschi startet unter Windows nicht.** Windows warnt zuerst davor, weil es nicht signiert ist.
+Futschi braucht ein 64-Bit-Windows ab Version 10.
+
+- Meldet ein blaues Fenster „Der Computer wurde durch Windows geschützt“, wählen Sie **Weitere
+  Informationen** und dann **Trotzdem ausführen**. Tun Sie es nur mit einer Datei von der
+  Release-Seite.
+- Blockiert Smart App Control Futschi, lässt Windows für eine einzelne App keine Ausnahme zu. Sie
+  können Smart App Control nur ganz ausschalten, in Windows-Sicherheit › App- und Browsersteuerung.
+  Das gilt dann für alle Apps, und manche Windows-Versionen schalten es erst nach einem Zurücksetzen
+  wieder ein.
+- Meldet Windows, dass eine `.dll`-Datei fehlt, entpacken Sie die ganze Zip-Datei noch einmal und
+  starten Sie futschi.exe aus dem neuen Ordner. Für den Desktop legen Sie eine Verknüpfung an;
+  verschieben Sie futschi.exe selbst nicht.
+- Ist futschi.exe nach dem Entpacken weg, hat sie vielleicht der Virenscanner entfernt. Sehen Sie in
+  Windows-Sicherheit › Viren- & Bedrohungsschutz › Schutzverlauf nach.
 
 **Die Kamera wird nicht gefunden.** Prüfen Sie den Verbindungsmodus (siehe oben). Die Kamera
 übernimmt einen neuen Modus erst, wenn Sie sie abziehen und wieder anschließen. Versuchen Sie ein

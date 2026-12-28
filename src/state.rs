@@ -15,6 +15,7 @@ use crate::camera::worker::{Batch, Command, End, Event, Worker};
 use crate::download::{Saved, TargetIndex};
 use crate::lang::{Lang, Text};
 use crate::model::{self, Day, Format, RemoteFile, Shot};
+use crate::platform::LibraryFrom;
 use crate::settings::{FontSize, Language, Settings, Theme};
 
 /// Thumbnails kept in memory; beyond this the longest unseen go.
@@ -26,6 +27,8 @@ const MAX_PREVIEWS: usize = 3;
 pub enum Link {
     Searching,
     Trouble(Text),
+    /// libgphoto2 is not installed.
+    NoLibrary,
     Reading,
     Ready,
     /// Gone while its photos are still shown.
@@ -140,6 +143,7 @@ pub struct App {
     pub font_size: FontSize,
     /// What the desktop speaks.
     pub system: Lang,
+    pub library_from: LibraryFrom,
     pub settings_open: bool,
     /// Where the manual is written before the browser opens it.
     pub help_dir: PathBuf,
@@ -186,6 +190,7 @@ impl App {
             language: saved.language,
             font_size: saved.font_size,
             system: Lang::default(),
+            library_from: crate::platform::library_from(),
             settings_open: false,
             help_dir: crate::platform::cache_dir(),
             thumbs: HashMap::new(),
@@ -260,6 +265,7 @@ impl App {
             Event::Searching if self.link != Link::Lost => self.link = Link::Searching,
             Event::Searching => {}
             Event::Trouble(e) => self.link = Link::Trouble(e),
+            Event::NoLibrary => self.link = Link::NoLibrary,
             Event::Connected(model) => {
                 self.model = model;
                 self.link = Link::Reading;

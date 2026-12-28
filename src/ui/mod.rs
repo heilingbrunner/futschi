@@ -6,10 +6,11 @@ mod viewer;
 
 use std::cell::OnceCell;
 
-use rune::{Cx, El, Icon, col, icon, text};
+use rune::{Cx, El, Icon, col, el, icon, row, text};
 use rune_kit::{Button, ButtonVariant, Callout, Kit, Spinner, glyphs};
 
 use crate::lang::{Lang, Text};
+use crate::platform::LibraryFrom;
 use crate::settings::FontSize;
 use crate::state::{App, Link};
 
@@ -73,6 +74,7 @@ pub fn view(s: &App, cx: &mut Cx<App>) -> El {
             ),
         ),
         Link::Trouble(e) => message(k, l.pick(CLOSED.0, CLOSED.1), &trouble(l, e)),
+        Link::NoLibrary => no_library(k, l, s.library_from),
         Link::Searching | Link::Lost => message(
             k,
             l.pick("Connect your camera", "Schließen Sie Ihre Kamera an"),
@@ -138,6 +140,50 @@ fn message(k: &Kit, title: &str, detail: &str) -> El {
         .child(icon(&CAMERA, 56.0).color(k.c.icon_faint))
         .child(text(title).font(large).color(k.c.text_base))
         .child(lines)
+}
+
+fn no_library(k: &Kit, l: Lang, from: LibraryFrom) -> El {
+    let title = l.pick("libgphoto2 is missing", "libgphoto2 fehlt");
+    let install: &[_] = match from {
+        LibraryFrom::System => &[
+            ("Arch", "sudo pacman -S libgphoto2"),
+            ("Fedora", "sudo dnf install libgphoto2"),
+            ("Ubuntu 24.04", "sudo apt install libgphoto2-6t64"),
+        ],
+        LibraryFrom::Homebrew => &[("Homebrew", "brew install libgphoto2")],
+        LibraryFrom::App => {
+            let again = l.pick(
+                "This Futschi.app is incomplete. Please download it again.",
+                "Diese Futschi.app ist unvollständig. Bitte laden Sie sie noch einmal herunter.",
+            );
+            return message(k, title, again);
+        }
+        LibraryFrom::Zip => {
+            let unpack = l.pick(
+                "Unpack the whole zip and start futschi.exe from there: it needs the other files next to it.\n\
+                 If you built Futschi yourself, the README says what it needs.",
+                "Entpacken Sie die ganze Zip-Datei und starten Sie futschi.exe von dort: Es braucht die anderen\n\
+                 Dateien daneben. Haben Sie Futschi selbst gebaut, steht in der README, was es braucht.",
+            );
+            return message(k, title, unpack);
+        }
+    };
+    let mut commands = col().gap(6.0);
+    for &(system, command) in install {
+        let name = text(system).font(k.ty.body).color(k.c.text_faint);
+        commands = commands.child(
+            row()
+                .items_center()
+                .child(el().w(scaled(k, 110.0)).child(name))
+                .child(text(command).font(k.ty.mono).color(k.c.text_base).selectable(true)),
+        );
+    }
+    let detail = l.pick(
+        "Futschi needs this library to talk to cameras. Install it in a terminal:",
+        "Futschi braucht diese Bibliothek für die Kamera. Installieren Sie sie in einem Terminal:",
+    );
+    let after = l.pick("Futschi goes on by itself after that.", "Danach macht Futschi von selbst weiter.");
+    message(k, title, detail).child(commands).child(text(after).font(k.ty.body).color(k.c.text_muted))
 }
 
 fn waiting(k: &Kit, title: &str, detail: &str) -> El {
