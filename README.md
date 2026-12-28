@@ -11,7 +11,7 @@ On the camera, set CONNECTION SETTING › CONNECTION MODE to **USB CARD READER**
 | Ctrl+A, Esc | Select all, none |
 | Double-click, Space | Large view |
 | Arrow keys, Enter | Move, select |
-| Ctrl+, | Settings: light or dark, language, target folder, file format |
+| Ctrl+, | Settings: light or dark, font size, language, target folder, file format |
 | F1 | Help in the browser, from [help.en.md](help.en.md) or [help.de.md](help.de.md) |
 
 ## Supported cameras

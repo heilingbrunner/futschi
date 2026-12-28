@@ -13,7 +13,7 @@ use crate::camera::fake::{FakeCamera, FakeConnector, TempDir};
 use crate::camera::worker::{End, Worker};
 use crate::lang::Lang;
 use crate::model::{RemoteFile, file};
-use crate::settings::{Language, Theme};
+use crate::settings::{FontSize, Language, Theme};
 use crate::state::{App, Link, Transfer};
 
 const DAY: i64 = 86_400;
@@ -252,6 +252,26 @@ fn settings_open_apply_and_close() {
     assert!(!w.rt.state.settings_open);
     w.key(Key::Command(','));
     assert!(w.rt.state.settings_open);
+}
+
+#[test]
+fn the_font_size_changes_at_once_and_fits() {
+    let mut w = Window::open(card());
+    let rect = |w: &Window, key: &str| w.rt.elements().iter().find(|e| e.key.as_deref() == Some(key)).unwrap().rect;
+    w.rt.click("settings-button");
+    let mut last = [0.0; 3];
+    for (name, size) in ["Small", "Normal", "Large", "Extra large"].into_iter().zip(FontSize::ALL) {
+        w.pick(name);
+        w.rt.settle_all();
+        w.rt.frame(1.0 / 60.0);
+        assert_eq!(w.rt.state.font_size, size);
+        // The filter, the choice itself and the tiles, whose captions grow.
+        let now = [rect(&w, "filter")[3], rect(&w, "font-size")[2], rect(&w, ":1:A")[3]];
+        assert!(now.iter().zip(last).all(|(now, last)| *now > last), "{name}: {now:?} after {last:?}");
+        last = now;
+        let (dialog, choice) = (rect(&w, "settings-dialog"), rect(&w, "font-size"));
+        assert!(choice[0] + choice[2] <= dialog[0] + dialog[2], "{name} sticks out");
+    }
 }
 
 #[test]

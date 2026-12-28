@@ -57,8 +57,12 @@ Auf dem Mac nehmen Sie Cmd statt Strg.
 
 ## Einstellungen
 
-Das Zahnrad oben rechts öffnet die Einstellungen: helle oder dunkle Darstellung, Deutsch oder
-Englisch, den Zielordner und die Dateiformate. Jede Änderung gilt sofort und bleibt gespeichert.
+Das Zahnrad oben rechts öffnet die Einstellungen: helle oder dunkle Darstellung, die
+Schriftgröße, Deutsch oder Englisch, den Zielordner und die Dateiformate. Jede Änderung gilt sofort
+und bleibt gespeichert.
+
+Bei großer Schrift in einem kleinen Fenster stehen die Dateiformate nur in den Einstellungen, und der
+Name der Kamera erscheint, wenn Sie auf den Punkt oben links zeigen.
 
 ## Beenden
 

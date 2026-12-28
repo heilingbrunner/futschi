@@ -57,6 +57,30 @@ impl Language {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FontSize {
+    Small,
+    #[default]
+    Normal,
+    Large,
+    Huge,
+}
+
+impl FontSize {
+    pub const ALL: [FontSize; 4] = [FontSize::Small, FontSize::Normal, FontSize::Large, FontSize::Huge];
+
+    /// How much larger than normal.
+    pub fn scale(self) -> f32 {
+        match self {
+            FontSize::Small => 0.9,
+            FontSize::Normal => 1.0,
+            FontSize::Large => 1.15,
+            FontSize::Huge => 1.3,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -64,6 +88,7 @@ pub struct Settings {
     pub format: Format,
     pub theme: Theme,
     pub language: Language,
+    pub font_size: FontSize,
 }
 
 impl Settings {
@@ -101,12 +126,13 @@ mod tests {
             format: Format::Raw,
             theme: Theme::Dark,
             language: Language::German,
+            font_size: FontSize::Large,
         };
         s.save(&path).unwrap();
         assert_eq!(Settings::load(&path), s);
-        // From before there were themes and languages.
+        // From before there were themes, languages and font sizes.
         fs::write(&path, br#"{"target": "/photos", "format": "raw"}"#).unwrap();
-        assert_eq!(Settings::load(&path), Settings { theme: Theme::System, language: Language::System, ..s });
+        assert_eq!(Settings::load(&path), Settings { target: s.target, format: s.format, ..Settings::default() });
         fs::write(&path, b"{ nope").unwrap();
         assert_eq!(Settings::load(&path), Settings::default());
     }

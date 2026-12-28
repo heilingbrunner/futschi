@@ -10,18 +10,18 @@ use crate::state::{App, Link, Progress, Transfer};
 
 const FORMATS: [Format; 3] = [Format::Both, Format::Jpeg, Format::Raw];
 
-pub fn view(s: &App, k: &Kit) -> El {
+pub fn view(s: &App, k: &Kit, width: f32) -> El {
     let bar = row().key("download-bar").w_full().h(68.0).px(16.0).gap(16.0).items_center();
     let l = s.lang();
     let bar = match &s.transfer {
         Transfer::Running(p) => running(bar, k, l, p),
         Transfer::Finished(p, end) => finished(bar, k, l, p, end),
-        Transfer::Idle => idle(bar, s, k),
+        Transfer::Idle => idle(bar, s, k, super::narrow(k, width)),
     };
     col().w_full().child(el().w_full().h(1.0).fill(k.c.border_muted)).child(bar)
 }
 
-fn idle(bar: El, s: &App, k: &Kit) -> El {
+fn idle(bar: El, s: &App, k: &Kit, narrow: bool) -> El {
     let (plan, l) = (s.plan(), s.lang());
     // The folder gives way first; what is about to happen matters more.
     let mut summary = col().grow(1.0).min_w(if plan.shots > 0 { 210.0 } else { 0.0 }).items_end().gap(1.0);
@@ -50,7 +50,12 @@ fn idle(bar: El, s: &App, k: &Kit) -> El {
             l.pick("Click photos to select them, double-click to view", "Klick wählt aus, Doppelklick zeigt groß");
         summary = summary.child(line(k, hint, k.c.text_faint));
     }
-    bar.child(folder(s, k, "folder", false)).child(format(s, k, "format", false)).child(summary).child(
+    let mut bar = bar.child(folder(s, k, "folder", false));
+    // The settings have it too.
+    if !narrow {
+        bar = bar.child(format(s, k, "format", false));
+    }
+    bar.child(summary).child(
         Button::new(l.pick("Download", "Herunterladen"))
             .variant(ButtonVariant::Contrast)
             .control_size(rune_kit::ControlSize::Large)
@@ -66,7 +71,7 @@ pub fn folder(s: &App, k: &Kit, key: &str, disabled: bool) -> El {
     let l = s.lang();
     row()
         .key(key)
-        .h(36.0)
+        .h(super::scaled(k, 36.0))
         .min_w(0.0)
         .max_w(340.0)
         .shrink()

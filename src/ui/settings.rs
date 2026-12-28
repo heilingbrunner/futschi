@@ -4,7 +4,7 @@ use rune::{El, Tx, row, text};
 use rune_kit::{Dialog, Kit, SegmentedControl};
 
 use super::download_bar;
-use crate::settings::{Language, Theme};
+use crate::settings::{FontSize, Language, Theme};
 use crate::state::{App, Transfer};
 
 const THEMES: [Theme; 3] = [Theme::System, Theme::Light, Theme::Dark];
@@ -30,6 +30,14 @@ pub fn dialog(s: &App, k: &Kit, layer: &mut Vec<El>) {
         .fit()
         .on_pick(|s: &mut App, i, _: &mut Tx| s.set_language(LANGUAGES[i]))
         .build(k);
+    let font_size = l.pick("Font size", "Schriftgröße");
+    let sizes = l.pick(["Small", "Normal", "Large", "Extra large"], ["Klein", "Normal", "Groß", "Sehr groß"]);
+    let size = SegmentedControl::new(&sizes, FontSize::ALL.iter().position(|f| *f == s.font_size))
+        .key("font-size")
+        .label(font_size)
+        .fit()
+        .on_pick(|s: &mut App, i, _: &mut Tx| s.set_font_size(FontSize::ALL[i]))
+        .build(k);
     let folder = download_bar::folder(s, k, "settings-folder", busy);
     let format = download_bar::format(s, k, "settings-format", busy);
     let body = rune::col()
@@ -38,12 +46,13 @@ pub fn dialog(s: &App, k: &Kit, layer: &mut Vec<El>) {
         .pb(16.0)
         .gap(16.0)
         .child(line(k, appearance, theme))
+        .child(line(k, font_size, size))
         .child(line(k, language, speak))
         .child(line(k, l.pick("Save photos to", "Fotos speichern in"), folder))
         .child(line(k, l.pick("Files to download", "Dateiformate"), format));
     Dialog::new("settings", l.pick("Settings", "Einstellungen"))
         .close_label(l.pick("Close", "Schließen"))
-        .width(520.0)
+        .width(super::scaled(k, 520.0))
         .fit()
         .open(s.settings_open)
         .focus_return("settings-button")

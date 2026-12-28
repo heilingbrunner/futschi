@@ -3,7 +3,7 @@
 use rune::{Cursor, El, GridSection, GridSectionItem, ScrollSpec, SurfaceFit, Tx, col, el, icon, row, text};
 use rune_kit::{Kit, ScrollBar, glyphs};
 
-use super::PLAY;
+use super::{PLAY, scaled};
 use crate::model::{self, Shot};
 use crate::state::App;
 
@@ -28,7 +28,7 @@ pub fn view(s: &App, k: &'static Kit, width: f32) -> El {
     }
     let (columns, w) = layout(width);
     s.columns.set(columns);
-    let h = (w * 0.74).round() + CAPTION;
+    let h = (w * 0.74).round() + scaled(k, CAPTION);
     let sections = s.days.iter().map(|d| GridSection::new(d.shots.len()).header_height(HEADER).sticky());
     let grid = col()
         .key("photos")
@@ -100,9 +100,10 @@ fn tile(s: &App, k: &Kit, shot: &Shot, w: f32, h: f32) -> El {
     let selected = s.selected.contains(&shot.key);
     let current = s.cursor.as_ref() == Some(&shot.key);
     let (click, open) = (shot.key.clone(), shot.key.clone());
-    let room = (w - 16.0, h - CAPTION - 14.0);
+    let room = (w - 16.0, h - scaled(k, CAPTION) - 14.0);
 
-    let mut frame = el().w_full().h(h - CAPTION).center().child(picture(s, k, shot, room)).child(mark(k, selected));
+    let mut frame =
+        el().w_full().h(h - scaled(k, CAPTION)).center().child(picture(s, k, shot, room)).child(mark(k, selected));
     if s.downloaded.contains(&shot.key) {
         let badge = row()
             .pin(Some(8.0), None, None, Some(8.0))
@@ -117,7 +118,7 @@ fn tile(s: &App, k: &Kit, shot: &Shot, w: f32, h: f32) -> El {
     if let Some(label) = label(shot) {
         let badge = row()
             .pin(None, None, Some(8.0), Some(8.0))
-            .h(18.0)
+            .h(scaled(k, 18.0))
             .px(6.0)
             .radius(5.0)
             .items_center()
@@ -127,7 +128,7 @@ fn tile(s: &App, k: &Kit, shot: &Shot, w: f32, h: f32) -> El {
     }
     let caption = row()
         .w_full()
-        .h(CAPTION)
+        .h(scaled(k, CAPTION))
         .px(9.0)
         .items_center()
         .justify_between()

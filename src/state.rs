@@ -15,7 +15,7 @@ use crate::camera::worker::{Batch, Command, End, Event, Worker};
 use crate::download::{Saved, TargetIndex};
 use crate::lang::{Lang, Text};
 use crate::model::{self, Day, Format, RemoteFile, Shot};
-use crate::settings::{Language, Settings, Theme};
+use crate::settings::{FontSize, Language, Settings, Theme};
 
 /// Thumbnails kept in memory; beyond this the longest unseen go.
 const MAX_THUMBS: usize = 4000;
@@ -137,6 +137,7 @@ pub struct App {
     pub format: Format,
     pub theme: Theme,
     pub language: Language,
+    pub font_size: FontSize,
     /// What the desktop speaks.
     pub system: Lang,
     pub settings_open: bool,
@@ -183,6 +184,7 @@ impl App {
             format: saved.format,
             theme: saved.theme,
             language: saved.language,
+            font_size: saved.font_size,
             system: Lang::default(),
             settings_open: false,
             help_dir: crate::platform::cache_dir(),
@@ -604,6 +606,11 @@ impl App {
         self.save_settings();
     }
 
+    pub fn set_font_size(&mut self, size: FontSize) {
+        self.font_size = size;
+        self.save_settings();
+    }
+
     /// The language to show.
     pub fn lang(&self) -> Lang {
         self.language.lang(self.system)
@@ -650,6 +657,7 @@ impl App {
             format: self.format,
             theme: self.theme,
             language: self.language,
+            font_size: self.font_size,
         };
         if let Err(e) = settings.save(path) {
             self.notice = Some(Text::because(

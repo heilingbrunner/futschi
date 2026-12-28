@@ -5,7 +5,7 @@ use rune_kit::{Button, ButtonVariant, IconButton, IconButtonVariant, Kit, Segmen
 
 use crate::state::{App, Filter, Link};
 
-pub fn view(s: &App, k: &Kit) -> El {
+pub fn view(s: &App, k: &Kit, width: f32) -> El {
     let l = s.lang();
     let (dot, name) = match &s.link {
         Link::Ready => (k.c.success.icon, s.model.clone()),
@@ -14,13 +14,16 @@ pub fn view(s: &App, k: &Kit) -> El {
         Link::Searching => (k.c.icon_faint, l.pick("No camera", "Keine Kamera").into()),
         Link::Lost => (k.c.warning.icon, format!("{} ({})", s.model, l.pick("disconnected", "getrennt"))),
     };
-    let mut camera = row()
-        .grow(1.0)
-        .min_w(0.0)
-        .items_center()
-        .gap(9.0)
-        .child(el().size(8.0, 8.0).radius(4.0).fill(dot))
-        .child(text(name).font(k.ty.body_medium).color(k.c.text_base).truncate());
+    let light = el().size(8.0, 8.0).radius(4.0).fill(dot);
+    let mut camera = row().grow(1.0).min_w(0.0).items_center().gap(9.0);
+    if super::narrow(k, width) && !s.shots.is_empty() {
+        camera = camera.child(light.help(name));
+        if s.link == Link::Reading {
+            camera = camera.child(Spinner::new().size(14.0).build(k));
+        }
+        return finish(s, k, camera);
+    }
+    camera = camera.child(light).child(text(name).font(k.ty.body_medium).color(k.c.text_base).truncate());
     if !s.shots.is_empty() {
         let count = s.shown().count();
         if s.link == Link::Reading {

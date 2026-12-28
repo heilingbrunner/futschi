@@ -13,7 +13,7 @@ const BAR: f32 = 56.0;
 
 pub fn view(s: &App, window: (f32, f32)) -> El {
     // Photos look best on a dark surround, whatever the system theme.
-    let k = super::kit(true);
+    let k = super::kit(true, s.font_size);
     let (Some(viewer), Some(shot)) = (&s.viewer, s.viewed()) else { return el() };
     let l = s.lang();
     let mut about = vec![format!("{}, {}", l.date(model::Date::local(shot.time)), model::clock(shot.time))];
@@ -154,5 +154,12 @@ fn pill(k: &rune_kit::Kit) -> El {
 fn pill_at(k: &rune_kit::Kit, right: bool) -> El {
     let edge = Some(16.0);
     let (left, right) = if right { (None, edge) } else { (edge, None) };
-    row().pin(left, None, right, edge).h(30.0).px(12.0).gap(8.0).radius(15.0).items_center().fill(k.c.layer_02)
+    row()
+        .pin(left, None, right, edge)
+        .h(super::scaled(k, 30.0))
+        .px(12.0)
+        .gap(8.0)
+        .radius(super::scaled(k, 30.0) / 2.0)
+        .items_center()
+        .fill(k.c.layer_02)
 }

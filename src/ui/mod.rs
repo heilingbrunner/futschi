@@ -10,6 +10,7 @@ use rune::{Cx, El, Icon, col, icon, text};
 use rune_kit::{Button, ButtonVariant, Callout, Kit, Spinner, glyphs};
 
 use crate::lang::{Lang, Text};
+use crate::settings::FontSize;
 use crate::state::{App, Link};
 
 pub static PLAY: Icon =
@@ -30,16 +31,28 @@ static CAMERA: Icon = Icon {
     body: r#"<path d="M4 8H7.5L9 5.5H15L16.5 8H20V18.5H4Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none"/><circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.3" fill="none"/>"#,
 };
 
-/// The theme tokens, built once per scheme.
-fn kit(dark: bool) -> &'static Kit {
-    thread_local!(static KITS: [OnceCell<&'static Kit>; 2] = const { [OnceCell::new(), OnceCell::new()] });
-    KITS.with(|kits| *kits[dark as usize].get_or_init(|| Box::leak(Box::new(Kit::neutral(dark)))))
+/// The theme tokens, built once per scheme and font size.
+fn kit(dark: bool, size: FontSize) -> &'static Kit {
+    thread_local!(static KITS: [[OnceCell<&'static Kit>; 4]; 2] = const { [const { [const { OnceCell::new() }; 4] }; 2] });
+    let build = || &*Box::leak(Box::new(Kit::neutral(dark).with_text_scale(size.scale())));
+    KITS.with(|kits| *kits[dark as usize][size as usize].get_or_init(build))
+}
+
+/// A length that holds text, for the font size in use.
+fn scaled(k: &Kit, length: f32) -> f32 {
+    (length * k.text_scale()).round()
+}
+
+/// Whether the bars lack the room to show everything. At the normal font size that takes a window
+/// smaller than the smallest one the app asks for.
+fn narrow(k: &Kit, width: f32) -> bool {
+    width < crate::MIN_SIZE.0 * k.text_scale()
 }
 
 pub fn view(s: &App, cx: &mut Cx<App>) -> El {
     // Clicking a button must not take the arrow keys and Space away from the photos.
     cx.keyboard_focus_only();
-    let (k, l) = (kit(s.theme.is_dark(cx.system_dark())), s.lang());
+    let (k, l) = (kit(s.theme.is_dark(cx.system_dark()), s.font_size), s.lang());
     let size = cx.window_size();
     let body = match &s.link {
         _ if !s.shots.is_empty() => grid::view(s, k, size.0),
@@ -73,11 +86,11 @@ pub fn view(s: &App, cx: &mut Cx<App>) -> El {
             ),
         ),
     };
-    let mut page = col().w_full().h_full().fill(k.c.bg_base).child(toolbar::view(s, k));
+    let mut page = col().w_full().h_full().fill(k.c.bg_base).child(toolbar::view(s, k, size.0));
     if let Some(banner) = banner(s, k) {
         page = page.child(banner);
     }
-    page = page.child(body).child(download_bar::view(s, k));
+    page = page.child(body).child(download_bar::view(s, k, size.0));
     if s.viewer.is_some() {
         page = page.child(viewer::view(s, size));
     }
@@ -119,9 +132,11 @@ fn message(k: &Kit, title: &str, detail: &str) -> El {
     for line in detail.lines() {
         lines = lines.child(text(line).font(k.ty.body).color(k.c.text_muted));
     }
+    let large = rune::tok::type_::TITLE;
+    let large = rune::TextStyle { size: large.size * k.text_scale(), ..large };
     centred("message")
         .child(icon(&CAMERA, 56.0).color(k.c.icon_faint))
-        .child(text(title).font(rune::tok::type_::TITLE).color(k.c.text_base))
+        .child(text(title).font(large).color(k.c.text_base))
         .child(lines)
 }
 

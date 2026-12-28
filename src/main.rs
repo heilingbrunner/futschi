@@ -30,6 +30,9 @@ use rune::{AppSpec, Waker};
 use settings::{Settings, Theme};
 use state::App;
 
+/// The smallest window, in points.
+const MIN_SIZE: (f32, f32) = (820.0, 480.0);
+
 /// `--fake <dir>` uses the pictures in a directory as the camera.
 fn fake_dir() -> Option<PathBuf> {
     let mut args = rune::extra_args().iter();
@@ -56,7 +59,7 @@ fn setup(app: &mut App, waker: Waker) {
 
 fn app(init: fn() -> App, setup: fn(&mut App, Waker), theme: Theme) -> rune::App<App> {
     let spec = AppSpec {
-        min_size: Some((820.0, 480.0)),
+        min_size: Some(MIN_SIZE),
         setup: Some(setup),
         poll: Some(|s, _, _| s.poll()),
         ..AppSpec::new("Futschi", (1280.0, 840.0), init, ui::view)
