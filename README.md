@@ -71,6 +71,7 @@ Needs [rustup](https://rustup.rs), clang, pkg-config and libgphoto2 with its hea
 ```sh
 cargo run --release                       # the app
 cargo run -- --fake ~/Pictures/some-day   # a folder instead of a camera
+cargo install --path . --root ~/.local    # install into ~/.local/bin, on Linux and macOS; Windows: see below
 cargo test                                # without a camera
 cargo test real_camera -- --ignored --test-threads=1   # with one
 scripts/build-linux.py                    # Linux; all three put their results into target/dist
@@ -78,6 +79,26 @@ scripts/build-windows.py                  # Windows, from Linux; also needs lld 
 scripts/build-macos.py                    # macOS, from Linux; also needs llvm
 scripts/build-linux.py --profile release-z   # optimized for size; release-2 is level 2; the same for all three
 ```
+
+`cargo install` installs for the system it runs on:
+
+- **macOS** needs `brew install libgphoto2 pkgconf` first. The result is a plain program, not a
+  Futschi.app.
+- **Windows** needs [MSYS2](https://www.msys2.org) with these packages, and `C:\msys64\clang64\bin`
+  in the `PATH`, for building and for running:
+
+  ```sh
+  pacman -S mingw-w64-clang-x86_64-{clang,lld,pkgconf,libgphoto2}
+  ```
+
+  Then, in PowerShell:
+
+  ```powershell
+  cargo install --path . --root "$HOME\.local" --target x86_64-pc-windows-gnullvm
+  ```
+
+  For Futschi to find the camera, copy the folders `libgphoto2` and `libgphoto2_port` from
+  `C:\msys64\clang64\lib` into `.local\bin\lib` in your user folder.
 
 `.github/workflows/release.yml` builds Linux, Windows and macOS on GitHub for every `v*` tag.
 
