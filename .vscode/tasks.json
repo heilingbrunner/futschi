@@ -12,24 +12,23 @@
     {
       "label": "Build release (Linux)",
       "type": "process",
-      "command": "cargo",
-      "args": ["build", "--release"],
+      "command": "${workspaceFolder}/scripts/build-linux.py",
       "group": "build",
       "problemMatcher": "$rustc"
     },
     {
       "label": "Build release (Linux, level 2)",
       "type": "process",
-      "command": "cargo",
-      "args": ["build", "--profile", "release-2"],
+      "command": "${workspaceFolder}/scripts/build-linux.py",
+      "args": ["--profile", "release-2"],
       "group": "build",
       "problemMatcher": "$rustc"
     },
     {
       "label": "Build release (Linux, level z)",
       "type": "process",
-      "command": "cargo",
-      "args": ["build", "--profile", "release-z"],
+      "command": "${workspaceFolder}/scripts/build-linux.py",
+      "args": ["--profile", "release-z"],
       "group": "build",
       "problemMatcher": "$rustc"
     },
@@ -113,7 +112,7 @@
       "label": "Run release (Linux)",
       "type": "process",
       "command": "cargo",
-      "args": ["run", "--release"],
+      "args": ["run", "--release", "--target", "x86_64-unknown-linux-gnu"],
       "problemMatcher": "$rustc"
     }
   ]

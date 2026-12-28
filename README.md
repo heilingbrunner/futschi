@@ -61,14 +61,13 @@ Needs [rustup](https://rustup.rs), clang, pkg-config and libgphoto2 with its hea
 
 ```sh
 cargo run --release                       # the app
-cargo build --profile release-2           # optimization level 2, into target/release-2
-cargo build --profile release-z           # level "z", for size, into target/release-z
 cargo run -- --fake ~/Pictures/some-day   # a folder instead of a camera
 cargo test                                # without a camera
 cargo test real_camera -- --ignored --test-threads=1   # with one
+scripts/build-linux.py                    # Linux; all three put their results into target/dist
 scripts/build-windows.py                  # Windows, from Linux; also needs lld and llvm
 scripts/build-macos.py                    # macOS, from Linux; also needs llvm
-scripts/build-macos.py --profile release-z   # with another profile; the same for Windows
+scripts/build-linux.py --profile release-z   # optimized for size; release-2 is level 2; the same for all three
 ```
 
 `.github/workflows/release.yml` builds Linux, Windows and macOS on GitHub for every `v*` tag.

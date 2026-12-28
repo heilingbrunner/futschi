@@ -23,12 +23,11 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
-      - run: cargo build --release --locked
-      - run: tar -czf futschi-linux-x86_64.tar.gz README.md -C target/release futschi
+      - run: scripts/build-linux.py
       - uses: actions/upload-artifact@v7
         with:
           name: futschi-linux-x86_64
-          path: futschi-linux-x86_64.tar.gz
+          path: target/dist/futschi-linux-x86_64.tar.gz
           if-no-files-found: error
 
   # Cross-compiled, because libgphoto2 can't be built with Microsoft's compiler.
