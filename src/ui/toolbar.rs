@@ -1,7 +1,7 @@
 //! Camera, filter and quick selection.
 
 use rune::{El, Tx, el, row, text};
-use rune_kit::{Button, ButtonVariant, IconButton, IconButtonVariant, Kit, SegmentedControl, Spinner};
+use rune_kit::{Button, ButtonVariant, IconButton, IconButtonVariant, Kit, SegmentedControl, Spinner, glyphs};
 
 use crate::state::{App, Filter, Link};
 
@@ -56,7 +56,14 @@ fn finish(s: &App, k: &Kit, camera: El) -> El {
         .on_press(|s: &mut App, tx: &mut Tx| s.help(tx))
         .build(k)
         .key("help-button");
-    let icons = row().gap(4.0).child(gear).child(help);
+    // Ends like closing the window does: a download is stopped cleanly and the camera closed.
+    let quit = IconButton::new(&glyphs::CLOSE)
+        .variant(IconButtonVariant::Ghost)
+        .label(l.pick("Quit", "Beenden"))
+        .on_press(|_: &mut App, tx: &mut Tx| tx.quit())
+        .build(k)
+        .key("quit-button");
+    let icons = row().gap(4.0).child(gear).child(help).child(quit);
     if s.shots.is_empty() {
         return bar.child(icons);
     }

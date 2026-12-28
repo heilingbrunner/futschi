@@ -19,7 +19,7 @@ pub struct FakeCamera {
     /// Where contents come from; without one they are made up.
     dir: Option<PathBuf>,
     /// Pretend transfers take time.
-    slow: bool,
+    pub slow: bool,
     /// End transfers early, as a camera with a loose cable might.
     pub truncate: bool,
     pub unplugged: Arc<AtomicBool>,

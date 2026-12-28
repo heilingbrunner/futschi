@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use rune::{Env, Key, KeyEvent, Mods, Runtime, Waker};
+use rune::{Env, Key, KeyEvent, Mods, QuitReason, Runtime, Shell, Waker};
 
 use crate::cache::ThumbCache;
 use crate::camera::fake::{FakeCamera, FakeConnector, TempDir};
@@ -278,6 +278,34 @@ fn an_empty_card_still_offers_help() {
     let mut w = Window::open(Vec::new());
     w.rt.click("help-button");
     assert_eq!(w.opened().len(), 1);
+}
+
+#[test]
+fn the_x_quits_from_everywhere() {
+    for files in [card(), Vec::new()] {
+        let mut w = Window::open(files);
+        w.rt.click("quit-button");
+        assert_eq!(w.rt.take_shell_request(), Some(Shell::Quit));
+    }
+}
+
+/// What the X sets off, in the middle of a file.
+#[test]
+fn quitting_during_a_download_leaves_no_part_of_a_file() {
+    let mut camera = FakeCamera::with(vec![file("/1", "A.JPG", 1000, NOON)]);
+    camera.slow = true;
+    let mut w = Window::start(camera, ThumbCache::new(None));
+    w.until("the list", |s| s.link == Link::Ready);
+    w.key(Key::Command('a'));
+    w.rt.click("download");
+    w.until(
+        "the first bytes",
+        |s| matches!(&s.transfer, Transfer::Running(p) if p.current.as_ref().is_some_and(|c| c.1 > 0)),
+    );
+    assert_eq!(w.saved(), [".A.JPG.futschi-part"]);
+    w.rt.request_quit(QuitReason::User);
+    assert!(w.rt.quitted());
+    assert!(w.saved().is_empty());
 }
 
 #[test]

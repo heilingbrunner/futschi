@@ -60,6 +60,11 @@ Auf dem Mac nehmen Sie Cmd statt Strg.
 Das Zahnrad oben rechts öffnet die Einstellungen: helle oder dunkle Darstellung, Deutsch oder
 Englisch, den Zielordner und die Dateiformate. Jede Änderung gilt sofort und bleibt gespeichert.
 
+## Beenden
+
+Das X oben rechts beendet Futschi. Ein laufender Download wird abgebrochen, ohne eine unvollständige
+Datei zu hinterlassen, und die Verbindung zur Kamera wird ordentlich getrennt.
+
 ## Unterstützte Kameras
 
 Futschi wurde mit der **X100V** getestet. Auch diese Fujifilm-Kameras sollten funktionieren, weil

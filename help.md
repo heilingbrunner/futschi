@@ -59,6 +59,11 @@ On a Mac, use Cmd instead of Ctrl.
 The gear at the top right opens the settings: light or dark appearance, German or English,
 the target folder and the files to download. Every change applies at once and is remembered.
 
+## Quitting
+
+The X at the top right closes Futschi. A running download is stopped without leaving an unfinished
+file, and the connection to the camera is closed properly.
+
 ## Supported cameras
 
 Futschi has been tested with the **X100V**. These Fujifilm cameras should work too, because the
