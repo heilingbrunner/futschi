@@ -56,8 +56,8 @@ On a Mac, use Cmd instead of Ctrl.
 
 ## Settings
 
-The gear at the top right opens the settings: light or dark appearance, the target folder and
-the files to download. Every change applies at once and is remembered.
+The gear at the top right opens the settings: light or dark appearance, German or English,
+the target folder and the files to download. Every change applies at once and is remembered.
 
 ## Supported cameras
 

@@ -3,49 +3,55 @@
 use rune::{Cursor, El, FileDialogOptions, Tx, col, el, icon, row, text};
 use rune_kit::{Button, ButtonVariant, IconButton, IconButtonVariant, Kit, Progress as Bar, SegmentedControl, glyphs};
 
-use super::toolbar::grouped;
 use crate::camera::worker::End;
-use crate::model::{self, Format};
+use crate::lang::{Lang, Text};
+use crate::model::Format;
 use crate::state::{App, Link, Progress, Transfer};
 
 const FORMATS: [Format; 3] = [Format::Both, Format::Jpeg, Format::Raw];
 
 pub fn view(s: &App, k: &Kit) -> El {
     let bar = row().key("download-bar").w_full().h(68.0).px(16.0).gap(16.0).items_center();
+    let l = s.lang();
     let bar = match &s.transfer {
-        Transfer::Running(p) => running(bar, k, p),
-        Transfer::Finished(p, end) => finished(bar, k, p, end),
+        Transfer::Running(p) => running(bar, k, l, p),
+        Transfer::Finished(p, end) => finished(bar, k, l, p, end),
         Transfer::Idle => idle(bar, s, k),
     };
     col().w_full().child(el().w_full().h(1.0).fill(k.c.border_muted)).child(bar)
 }
 
 fn idle(bar: El, s: &App, k: &Kit) -> El {
-    let plan = s.plan();
+    let (plan, l) = (s.plan(), s.lang());
     // The folder gives way first; what is about to happen matters more.
     let mut summary = col().grow(1.0).min_w(if plan.shots > 0 { 210.0 } else { 0.0 }).items_end().gap(1.0);
     if let Some(notice) = &s.notice {
-        summary = summary.child(line(k, notice, k.c.danger.fg));
+        summary = summary.child(line(k, notice.get(l), k.c.danger.fg));
     } else if plan.shots > 0 {
-        let head = format!("{} selected · {}", grouped(plan.shots), model::bytes(plan.bytes));
+        let head = format!("{} {} · {}", l.number(plan.shots), l.pick("selected", "ausgewählt"), l.bytes(plan.bytes));
         summary = summary.child(text(head).font(k.ty.body_medium).color(k.c.text_base).truncate());
-        let mut notes = vec![files(plan.files)];
+        let mut notes = vec![l.files(plan.files)];
         if s.link == Link::Reading {
-            notes = vec!["Ready to download once the card is read".into()];
+            let wait =
+                l.pick("Ready to download once the card is read", "Herunterladen geht, sobald die Karte gelesen ist");
+            notes = vec![wait.into()];
         }
         if plan.present > 0 {
-            notes.push(format!("{} already there", grouped(plan.present)));
+            notes.push(format!("{} {}", l.number(plan.present), l.pick("already there", "schon vorhanden")));
         }
         if plan.lacking > 0 {
             let format = if s.format == Format::Raw { "RAW" } else { "JPEG" };
-            notes.push(format!("{} without {format} skipped", grouped(plan.lacking)));
+            let n = l.number(plan.lacking);
+            notes.push(l.pick(format!("{n} without {format} skipped"), format!("{n} ohne {format} übersprungen")));
         }
         summary = summary.child(line(k, &notes.join(" · "), k.c.text_faint));
     } else if !s.shots.is_empty() {
-        summary = summary.child(line(k, "Click photos to select them, double-click to view", k.c.text_faint));
+        let hint =
+            l.pick("Click photos to select them, double-click to view", "Klick wählt aus, Doppelklick zeigt groß");
+        summary = summary.child(line(k, hint, k.c.text_faint));
     }
     bar.child(folder(s, k, "folder", false)).child(format(s, k, "format", false)).child(summary).child(
-        Button::new("Download")
+        Button::new(l.pick("Download", "Herunterladen"))
             .variant(ButtonVariant::Contrast)
             .control_size(rune_kit::ControlSize::Large)
             .disabled(!s.can_download())
@@ -57,6 +63,7 @@ fn idle(bar: El, s: &App, k: &Kit) -> El {
 
 /// Shows the target folder; pressing it chooses another.
 pub fn folder(s: &App, k: &Kit, key: &str, disabled: bool) -> El {
+    let l = s.lang();
     row()
         .key(key)
         .h(36.0)
@@ -70,9 +77,9 @@ pub fn folder(s: &App, k: &Kit, key: &str, disabled: bool) -> El {
         .border(1.0, k.c.border_base)
         .hover_fill(k.c.hover)
         .cursor(Cursor::Pointer)
-        .help("Choose where photos are saved")
+        .help(l.pick("Choose where photos are saved", "Wählen, wo Fotos gespeichert werden"))
         .on_press(choose_folder)
-        .label("Target folder")
+        .label(l.pick("Target folder", "Zielordner"))
         .disabled(disabled)
         .child(icon(&glyphs::FOLDER, 16.0).color(k.c.icon_muted))
         .child(text(s.folder_name()).font(k.ty.body_medium).color(k.c.text_base).truncate_head())
@@ -81,7 +88,7 @@ pub fn folder(s: &App, k: &Kit, key: &str, disabled: bool) -> El {
 pub fn format(s: &App, k: &Kit, key: &str, disabled: bool) -> El {
     SegmentedControl::new(&["RAW + JPEG", "JPEG", "RAW"], FORMATS.iter().position(|f| *f == s.format))
         .key(key)
-        .label("Files to download")
+        .label(s.lang().pick("Files to download", "Dateiformate"))
         .fit()
         .on_pick(|s: &mut App, i, _: &mut Tx| s.set_format(FORMATS[i]))
         .build(k)
@@ -89,59 +96,79 @@ pub fn format(s: &App, k: &Kit, key: &str, disabled: bool) -> El {
 }
 
 fn choose_folder(s: &mut App, tx: &mut Tx) {
-    let options =
-        FileDialogOptions { title: "Save photos to".into(), directory: Some(s.target.clone()), ..Default::default() };
+    let title = s.lang().pick("Save photos to", "Fotos speichern in").into();
+    let options = FileDialogOptions { title, directory: Some(s.target.clone()), ..Default::default() };
     tx.open_folder(options, |s: &mut App, answer, _| match answer {
         Ok(Some(dir)) => s.set_target(dir),
         Ok(None) => {}
-        Err(e) => s.notice = Some(format!("The folder dialog could not open: {e}")),
+        Err(e) => {
+            let reason = Text::same(e);
+            s.notice =
+                Some(Text::because("The folder dialog could not open", "Die Ordnerauswahl kann nicht öffnen", reason));
+        }
     });
 }
 
-fn running(bar: El, k: &Kit, p: &Progress) -> El {
-    let mut detail = format!("{} of {}", model::bytes(p.total_done()), model::bytes(p.bytes));
+fn running(bar: El, k: &Kit, l: Lang, p: &Progress) -> El {
+    let mut detail = format!("{} {} {}", l.bytes(p.total_done()), l.pick("of", "von"), l.bytes(p.bytes));
     if let Some(rate) = p.rate() {
         let left = (p.bytes.saturating_sub(p.total_done()) as f64 / rate).ceil() as u64;
-        detail += &format!(" · {}/s · {} left", model::bytes(rate as u64), duration(left));
+        let (rate, left) = (l.bytes(rate as u64), duration(left));
+        detail += &l.pick(format!(" · {rate}/s · {left} left"), format!(" · {rate}/s · noch {left}"));
     }
     let name = p.current.as_ref().map(|(n, _)| n.as_str()).unwrap_or_default();
-    let number = (p.files_done + 1).min(p.files);
-    let head = format!("Downloading {} of {}  {name}", grouped(number), grouped(p.files));
+    let (number, all) = (l.number((p.files_done + 1).min(p.files)), l.number(p.files));
+    let head = l.pick(format!("Downloading {number} of {all}  {name}"), format!("Datei {number} von {all}  {name}"));
     let lines = row()
         .w_full()
         .justify_between()
         .gap(16.0)
         .child(text(head).font(k.ty.body_medium).color(k.c.text_base).truncate())
         .child(text(detail).font(k.ty.body).color(k.c.text_muted));
-    let progress = Bar::new(Some(p.fraction())).color(k.c.border_focus).height(5.0).build(k).label("Download");
+    let progress = Bar::new(Some(p.fraction()))
+        .color(k.c.border_focus)
+        .height(5.0)
+        .build(k)
+        .label(l.pick("Download", "Herunterladen"));
     bar.child(col().grow(1.0).min_w(0.0).gap(9.0).child(lines).child(progress)).child(
-        Button::new(if p.cancelling() { "Stopping…" } else { "Cancel" })
-            .variant(ButtonVariant::Neutral)
-            .disabled(p.cancelling())
-            .on_press(|s: &mut App| s.cancel())
-            .build(k)
-            .key("cancel"),
+        Button::new(if p.cancelling() {
+            l.pick("Stopping…", "Wird beendet…")
+        } else {
+            l.pick("Cancel", "Abbrechen")
+        })
+        .variant(ButtonVariant::Neutral)
+        .disabled(p.cancelling())
+        .on_press(|s: &mut App| s.cancel())
+        .build(k)
+        .key("cancel"),
     )
 }
 
-fn finished(bar: El, k: &Kit, p: &Progress, end: &End) -> El {
-    let saved = format!("{} saved", files(p.saved));
+fn finished(bar: El, k: &Kit, l: Lang, p: &Progress, end: &End) -> El {
+    let saved = format!("{} {}", l.files(p.saved), l.pick("saved", "gespeichert"));
+    let rest = format!("{saved}. {}", l.pick("The rest is still selected.", "Der Rest bleibt ausgewählt."));
+    let failed = |(name, e): &(String, Text)| format!("{name}: {}", e.get(l));
     let (good, head, detail) = match end {
-        End::Refused(reason) => (false, "Nothing was downloaded".into(), reason.clone()),
-        End::Lost => (false, "The camera was disconnected".into(), format!("{saved}. The rest is still selected.")),
-        End::Cancelled => (true, "Download stopped".into(), format!("{saved}. The rest is still selected.")),
-        End::Complete if p.failed.is_empty() => (true, saved, model::bytes(p.bytes_done)),
+        End::Refused(reason) => {
+            (false, l.pick("Nothing was downloaded", "Nichts heruntergeladen").into(), reason.get(l).into())
+        }
+        End::Lost => (false, l.pick("The camera was disconnected", "Verbindung zur Kamera getrennt").into(), rest),
+        End::Cancelled => (true, l.pick("Download stopped", "Herunterladen beendet").into(), rest),
+        End::Complete if p.failed.is_empty() => (true, saved, l.bytes(p.bytes_done)),
         End::Complete => {
-            let some: Vec<_> = p.failed.iter().take(2).map(|(name, e)| format!("{name}: {e}")).collect();
+            let some: Vec<_> = p.failed.iter().take(2).map(failed).collect();
             let more = p.failed.len().saturating_sub(2);
-            let more = if more > 0 { format!(" and {more} more") } else { String::new() };
-            let head = format!("{saved}, {} failed", p.failed.len());
+            let more = match more {
+                0 => String::new(),
+                n => l.pick(format!(" and {n} more"), format!(" und {n} weitere")),
+            };
+            let head = format!("{saved}, {} {}", p.failed.len(), l.pick("failed", "fehlgeschlagen"));
             (false, head, format!("{}{more}", some.join(", ")))
         }
     };
     let (glyph, color) =
         if good { (&glyphs::CIRCLE_CHECK, k.c.success.icon) } else { (&glyphs::WARNING, k.c.danger.icon) };
-    let all: Vec<_> = p.failed.iter().map(|(name, e)| format!("{name}: {e}")).collect();
+    let all: Vec<_> = p.failed.iter().map(failed).collect();
     let mut report = col()
         .grow(1.0)
         .min_w(0.0)
@@ -154,21 +181,16 @@ fn finished(bar: El, k: &Kit, p: &Progress, end: &End) -> El {
     bar.child(icon(glyph, 22.0).color(color))
         .child(report)
         .child(
-            Button::new("Open folder")
+            Button::new(l.pick("Open folder", "Ordner öffnen"))
                 .variant(ButtonVariant::Neutral)
-                .on_press(|s: &mut App, tx: &mut Tx| {
-                    if let Err(e) = tx.open_path(&s.target) {
-                        s.dismiss();
-                        s.notice = Some(format!("The folder could not be opened: {e}"));
-                    }
-                })
+                .on_press(|s: &mut App, tx: &mut Tx| s.launch(s.target.clone(), tx))
                 .build(k)
                 .key("open-folder"),
         )
         .child(
             IconButton::new(&glyphs::CLOSE)
                 .variant(IconButtonVariant::Ghost)
-                .label("Close")
+                .label(l.pick("Close", "Schließen"))
                 .on_press(|s: &mut App| s.dismiss())
                 .build(k)
                 .key("dismiss"),
@@ -177,10 +199,6 @@ fn finished(bar: El, k: &Kit, p: &Progress, end: &End) -> El {
 
 fn line(k: &Kit, s: &str, color: rune::Color) -> El {
     text(s).font(k.ty.body).color(color).truncate()
-}
-
-fn files(n: usize) -> String {
-    if n == 1 { "1 file".into() } else { format!("{} files", grouped(n)) }
 }
 
 fn duration(secs: u64) -> String {

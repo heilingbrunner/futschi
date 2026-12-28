@@ -8,6 +8,7 @@ mod camera;
 mod download;
 mod exif;
 mod help;
+mod lang;
 mod model;
 mod platform;
 mod settings;
@@ -24,6 +25,7 @@ use camera::Connector;
 use camera::fake::{FakeCamera, FakeConnector};
 use camera::gphoto::GphotoConnector;
 use camera::worker::Worker;
+use lang::Lang;
 use rune::{AppSpec, Waker};
 use settings::{Settings, Theme};
 use state::App;
@@ -37,7 +39,9 @@ fn fake_dir() -> Option<PathBuf> {
 
 fn init() -> App {
     // Trying things out must not change the real settings.
-    App::new(fake_dir().is_none().then(Settings::path))
+    let mut app = App::new(fake_dir().is_none().then(Settings::path));
+    app.system = Lang::preferred(&rune::system_languages());
+    app
 }
 
 fn setup(app: &mut App, waker: Waker) {

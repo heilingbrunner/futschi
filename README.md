@@ -1,7 +1,7 @@
 # Futschi
 
 Shows the photos on a Fujifilm X100V plugged in by USB and downloads the ones you select.
-It never deletes or changes anything on the camera.
+It never deletes or changes anything on the camera. The app speaks English and German.
 
 On the camera, set CONNECTION SETTING › CONNECTION MODE to **USB CARD READER**, then plug it in.
 
@@ -11,8 +11,8 @@ On the camera, set CONNECTION SETTING › CONNECTION MODE to **USB CARD READER**
 | Ctrl+A, Esc | Select all, none |
 | Double-click, Space | Large view |
 | Arrow keys, Enter | Move, select |
-| Ctrl+, | Settings: light or dark, target folder, file format |
-| F1 | Help in the browser, from [help.md](help.md) |
+| Ctrl+, | Settings: light or dark, language, target folder, file format |
+| F1 | Help in the browser, from [help.md](help.md) or [help.de.md](help.de.md) |
 
 ## Supported cameras
 
@@ -44,14 +44,16 @@ Other models may work through libgphoto2's generic PTP driver.
 
 **Linux** needs libgphoto2: `libgphoto2` on Arch and Fedora, `libgphoto2-6t64` on Ubuntu 24.04.
 
-**macOS** needs `brew install libgphoto2`. macOS opens cameras by itself; if Futschi says that
-the camera can't be opened, close Photos and Image Capture.
+**macOS** 14 or later needs nothing else installed. Take the `arm64` file for Apple processors (M1
+and later) and `x86_64` for Intel. The app is not registered with Apple, so macOS refuses it the
+first time; allow it in System Settings › Privacy & Security with **Open Anyway**. macOS opens
+cameras by itself; if Futschi says that the camera can't be opened, close Photos and Image Capture.
 
 **Windows** needs nothing else installed, but its own camera driver keeps other programs out. Give
 the camera the WinUSB driver with [Zadig](https://zadig.akeo.ie). After that, Windows itself no
 longer shows the camera until you remove the driver in the Device Manager.
 
-The camera has only been tried on Linux so far.
+The camera has only been tried on Linux so far, and the macOS app has not been started on a Mac yet.
 
 ## Building
 
@@ -63,6 +65,20 @@ cargo run -- --fake ~/Pictures/some-day   # a folder instead of a camera
 cargo test                                # without a camera
 cargo test real_camera -- --ignored --test-threads=1   # with one
 scripts/build-windows.py                  # Windows, from Linux; also needs lld and llvm
+scripts/build-macos.py                    # macOS, from Linux; also needs llvm
 ```
 
 `.github/workflows/release.yml` builds Linux, Windows and macOS on GitHub for every `v*` tag.
+
+
+## All opt-level Options in Cargo
+
+
+| opt-level | Primary Goal | Size Impact | Speed Impact | Compile Time |
+|---|---|---|---|---|
+| "0" | No optimizations (default for dev) | Largest | Slowest | Fastest |
+| "1" | Basic optimizations | Large | Moderate | Fast |
+| "2" | Some optimizations | Medium | Fast | Moderate |
+| "3" | All speed optimizations (default for release) | Large (due to loop unrolling & inlining) | Fastest | Slow |
+| "s" | Optimize for binary size | Small | Moderate to Fast | Slow |
+| "z" | Optimize aggressively for binary size | Smallest (usually) | Moderate (disables vectorization) | Slow |

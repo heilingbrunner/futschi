@@ -1,0 +1,101 @@
+# Futschi-Hilfe
+
+Futschi zeigt die Fotos und Videos auf Ihrer Fujifilm-Kamera und lädt die ausgewählten herunter.
+Auf der Kamera wird nie etwas geändert oder gelöscht.
+
+## Kamera anschließen
+
+1. Stellen Sie an der Kamera **VERBINDUNGS-EINSTELLUNG › VERBINDUNGSMODUS** auf **USB-KARTENLESER**.
+2. Verbinden Sie die Kamera mit dem Computer und schalten Sie sie ein.
+3. Der Punkt oben links wird grün, sobald die Karte gelesen ist.
+
+Kurz nach dem Einschalten der Kamera kann das Lesen einer vollen Karte ein bis zwei Minuten dauern.
+Eine Karte, die Futschi schon kennt, erscheint sofort; Sie können sich also schon umsehen und
+auswählen. Herunterladen geht, sobald die Karte gelesen ist.
+
+## Auswählen
+
+- **Klicken** wählt ein Foto aus, noch einmal klicken wählt es wieder ab.
+- **Umschalt+Klick** wählt alles zwischen dem zuletzt angeklickten Foto und diesem aus.
+- **Tag auswählen** wählt einen ganzen Tag aus.
+- **Neue auswählen** wählt alles aus, was noch nicht im Zielordner ist.
+- Der Filter oben zeigt **Alle**, nur **Neue**, nur **Fotos** oder nur **Videos**.
+
+Ein Foto, das als RAW und JPEG aufgenommen wurde, ist eine Kachel mit der Marke RAW+JPEG. Ein grünes
+Häkchen bedeutet, dass es schon im Zielordner ist.
+
+## Herunterladen
+
+1. Wählen Sie unten links den Ordner für Ihre Fotos.
+2. Wählen Sie **RAW + JPEG**, nur **JPEG** oder nur **RAW**. Fotos, die es im gewählten Format nicht
+   gibt, werden übersprungen; Videos sind immer dabei.
+3. Klicken Sie auf **Herunterladen**.
+
+Vorhandene Dateien werden nie überschrieben. Hat ein anderes Foto denselben Namen, wird das neue mit
+einer Nummer gespeichert, zum Beispiel `DSCF1234-1.JPG`. Wird das Herunterladen abgebrochen oder
+schlägt es fehl, bleibt keine unvollständige Datei zurück. Was noch fehlt, bleibt ausgewählt, und
+Sie können noch einmal auf **Herunterladen** klicken.
+
+## Große Ansicht
+
+Ein Doppelklick zeigt ein Foto groß. Das Mausrad vergrößert und verkleinert, Ziehen verschiebt den
+Ausschnitt. Videos lassen sich herunterladen, aber hier nicht abspielen.
+
+## Tastatur
+
+| Taste | In der Übersicht | In der großen Ansicht |
+|---|---|---|
+| Pfeiltasten | Von Foto zu Foto | Voriges, nächstes Foto |
+| Eingabe | Auswählen oder abwählen | Auswählen oder abwählen |
+| Leertaste | Große Ansicht öffnen | Schließen |
+| Esc | Auswahl aufheben | Schließen |
+| Strg+A | Alles auswählen | |
+| Strg+, | Einstellungen | |
+| F1 | Diese Hilfe | Diese Hilfe |
+
+Auf dem Mac nehmen Sie Cmd statt Strg.
+
+## Einstellungen
+
+Das Zahnrad oben rechts öffnet die Einstellungen: helle oder dunkle Darstellung, Deutsch oder
+Englisch, den Zielordner und die Dateiformate. Jede Änderung gilt sofort und bleibt gespeichert.
+
+## Unterstützte Kameras
+
+Futschi wurde mit der **X100V** getestet. Auch diese Fujifilm-Kameras sollten funktionieren, weil
+die verwendete Kamera-Bibliothek (libgphoto2) sie kennt:
+
+| Serie | Modelle |
+|---|---|
+| X100 | X100F, X100V, X100VI |
+| X-T | X-T1, X-T2, X-T3, X-T4, X-T5, X-T10, X-T20, X-T30 |
+| X-H, X-Pro | X-H1, X-H2, X-H2S, X-Pro2, X-Pro3 |
+| X-E, X-S, X-M, X-A | X-E1, X-E2, X-E3, X-E4, X-E5, X-S10, X-M1, X-M5, X-A2, X-A5 |
+| GFX | GFX 50S, GFX 50R, GFX100, GFX100 II, GFX 100S |
+| X kompakt | X10, X20, X30, X70, XF1, X-S1 |
+| FinePix A, AV, E | A220, A330, A610, A800, A820, A920, AV-150, E900 |
+| FinePix F | F20, F30, F31fd, F40fd, F50fd, F60fd, F70 EXR, F80EXR, F100fd, F200 EXR |
+| FinePix S, SL, HS | S100fs, S1000fd, S1500, S1800, S2000HD, S2500HD, S2950, S2980, S4200, S4300, S4850, S5700, S5800, S6500fd, S7000, S8600, S9500, SL1000, HS30EXR |
+| Weitere FinePix | H20EXR, JX370, S5 Pro, T200, Z35, Z100fd, Z700EXR |
+
+Modelle, die nicht in der Liste stehen, funktionieren vielleicht auch. Bei manchen alten Modellen
+kann das Herunterladen fehlschlagen.
+
+## Wenn etwas nicht funktioniert
+
+**Die Kamera wird nicht gefunden.** Prüfen Sie den Verbindungsmodus (siehe oben). Die Kamera
+übernimmt einen neuen Modus erst, wenn Sie sie abziehen und wieder anschließen. Versuchen Sie ein
+anderes Kabel oder einen USB-Anschluss direkt am Computer.
+
+**Die Kamera kann nicht geöffnet werden.** Vielleicht verwendet sie gerade ein anderes Programm.
+Schließen Sie andere Fotoprogramme und schließen Sie die Kamera dann neu an. Auf dem Mac sind das oft
+Fotos oder Digitale Bilder.
+
+**Windows lässt Futschi nicht an die Kamera.** Der Kameratreiber von Windows sperrt andere Programme
+aus. Geben Sie der Kamera mit [Zadig](https://zadig.akeo.ie) den Treiber WinUSB. Danach zeigt Windows
+selbst die Kamera nicht mehr an, bis Sie diesen Treiber im Geräte-Manager entfernen.
+
+**Die Kamera gibt keine Fotos heraus.** Schalten Sie sie aus und wieder ein.
+
+**Es fehlen Fotos.** HEIF-Fotos (`.HIF`), die neuere Kameras aufnehmen können, werden noch nicht
+angezeigt.

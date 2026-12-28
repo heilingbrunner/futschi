@@ -15,6 +15,7 @@ use gphoto2::libgphoto2_sys as gp;
 
 use super::{Backend, CamError, Connector, Control};
 use crate::exif;
+use crate::lang::Text;
 use crate::model::{Kind, RemoteFile};
 use crate::thumb::RawThumb;
 
@@ -69,16 +70,41 @@ fn ok(code: c_int) -> Result<c_int, c_int> {
     if code < 0 { Err(code) } else { Ok(code) }
 }
 
-fn describe(code: c_int) -> String {
+fn describe(code: c_int) -> Text {
     if code == gp::GP_ERROR {
-        return "the camera refused; switch it off and on if this goes on".into();
+        return Text::new(
+            "the camera refused; switch it off and on if this goes on",
+            "die Kamera hat abgelehnt; schalten Sie sie aus und wieder ein, wenn das so bleibt",
+        );
     }
     // SAFETY: returns a static string for any number.
-    unsafe { CStr::from_ptr(gp::gp_result_as_string(code)) }.to_string_lossy().into_owned()
+    let en = unsafe { CStr::from_ptr(gp::gp_result_as_string(code)) }.to_string_lossy();
+    let de = match code {
+        gp::GP_ERROR_IO | gp::GP_ERROR_IO_READ | gp::GP_ERROR_IO_WRITE => "Fehler bei der Übertragung",
+        gp::GP_ERROR_IO_INIT => "Der USB-Anschluss kann nicht vorbereitet werden",
+        gp::GP_ERROR_IO_USB_CLAIM => "Das USB-Gerät kann nicht belegt werden",
+        gp::GP_ERROR_IO_LOCK => "Das Gerät ist gesperrt",
+        gp::GP_ERROR_LIBRARY => "Ein Kameratreiber kann nicht geladen werden",
+        gp::GP_ERROR_TIMEOUT => "Die Kamera antwortet nicht",
+        gp::GP_ERROR_NOT_SUPPORTED => "Die Kamera unterstützt das nicht",
+        gp::GP_ERROR_CAMERA_BUSY => "Die Kamera ist beschäftigt",
+        gp::GP_ERROR_CAMERA_ERROR => "Die Kamera meldet einen Fehler",
+        gp::GP_ERROR_CORRUPTED_DATA => "Die Daten sind beschädigt",
+        gp::GP_ERROR_FILE_NOT_FOUND => "Die Datei ist nicht auf der Karte",
+        gp::GP_ERROR_DIRECTORY_NOT_FOUND => "Der Ordner ist nicht auf der Karte",
+        gp::GP_ERROR_NO_MEMORY => "Zu wenig Arbeitsspeicher",
+        _ => return Text::same(en),
+    };
+    Text::new(en, de)
 }
 
 fn c_string(s: &str) -> Result<CString, CamError> {
-    CString::new(s).map_err(|_| CamError::Other("the camera uses a file name that can't be read".into()))
+    CString::new(s).map_err(|_| {
+        CamError::Other(Text::new(
+            "the camera uses a file name that can't be read",
+            "die Kamera verwendet einen unlesbaren Dateinamen",
+        ))
+    })
 }
 
 /// A file object of libgphoto2, freed when dropped.
@@ -255,7 +281,7 @@ impl GphotoCamera {
         let result = self.get(file, CameraFileType::GP_FILE_TYPE_NORMAL, &into);
         drop(into);
         match (sink.error, result) {
-            (Some(e), _) => Err(CamError::Other(e.to_string())),
+            (Some(e), _) => Err(e.into()),
             (None, Ok(())) if sink.control.cancelled() => Err(CamError::Cancelled),
             (None, result) => result,
         }
@@ -310,8 +336,7 @@ impl Backend for GphotoCamera {
     }
 
     fn download(&mut self, file: &RemoteFile, to: &Path, control: &mut Control<'_>) -> Result<(), CamError> {
-        let disk = |e: std::io::Error| CamError::Other(e.to_string());
-        let mut out = File::create_new(to).map_err(disk)?;
+        let mut out = File::create_new(to)?;
         if file.size > u32::MAX as u64 {
             return self.whole(file, out, control);
         }
@@ -320,7 +345,7 @@ impl Backend for GphotoCamera {
             return Err(CamError::Cancelled);
         }
         self.blocks(file, |block| {
-            out.write_all(block).map_err(disk)?;
+            out.write_all(block)?;
             done += block.len() as u64;
             (control.progress)(done);
             if control.cancelled() { Err(CamError::Cancelled) } else { Ok(()) }

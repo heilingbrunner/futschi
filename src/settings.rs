@@ -5,6 +5,7 @@ use std::{fs, io};
 
 use serde::{Deserialize, Serialize};
 
+use crate::lang::Lang;
 use crate::model::Format;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -36,12 +37,33 @@ impl Theme {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Language {
+    #[default]
+    System,
+    German,
+    English,
+}
+
+impl Language {
+    /// `system` is what the desktop speaks.
+    pub fn lang(self, system: Lang) -> Lang {
+        match self {
+            Language::System => system,
+            Language::German => Lang::De,
+            Language::English => Lang::En,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub target: Option<PathBuf>,
     pub format: Format,
     pub theme: Theme,
+    pub language: Language,
 }
 
 impl Settings {
@@ -74,12 +96,17 @@ mod tests {
         let dir = TempDir::new();
         let path = dir.join("a/settings.json");
         assert_eq!(Settings::load(&path), Settings::default());
-        let s = Settings { target: Some("/photos".into()), format: Format::Raw, theme: Theme::Dark };
+        let s = Settings {
+            target: Some("/photos".into()),
+            format: Format::Raw,
+            theme: Theme::Dark,
+            language: Language::German,
+        };
         s.save(&path).unwrap();
         assert_eq!(Settings::load(&path), s);
-        // From before there was a theme.
+        // From before there were themes and languages.
         fs::write(&path, br#"{"target": "/photos", "format": "raw"}"#).unwrap();
-        assert_eq!(Settings::load(&path), Settings { theme: Theme::System, ..s });
+        assert_eq!(Settings::load(&path), Settings { theme: Theme::System, language: Language::System, ..s });
         fs::write(&path, b"{ nope").unwrap();
         assert_eq!(Settings::load(&path), Settings::default());
     }

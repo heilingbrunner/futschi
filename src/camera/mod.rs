@@ -9,6 +9,7 @@ pub mod worker;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use crate::lang::Text;
 use crate::model::RemoteFile;
 use crate::thumb::RawThumb;
 
@@ -17,16 +18,25 @@ pub enum CamError {
     /// The camera is gone or stopped answering; reconnecting is the only way on.
     Disconnected,
     Cancelled,
-    Other(String),
+    Other(Text),
 }
 
-impl std::fmt::Display for CamError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl CamError {
+    pub fn text(self) -> Text {
         match self {
-            CamError::Disconnected => f.write_str("the camera was disconnected"),
-            CamError::Cancelled => f.write_str("cancelled"),
-            CamError::Other(e) => f.write_str(e),
+            CamError::Disconnected => {
+                Text::new("the camera was disconnected", "die Verbindung zur Kamera wurde getrennt")
+            }
+            CamError::Cancelled => Text::new("cancelled", "abgebrochen"),
+            CamError::Other(e) => e,
         }
+    }
+}
+
+/// Files on the computer; the camera has its own errors.
+impl From<std::io::Error> for CamError {
+    fn from(e: std::io::Error) -> CamError {
+        CamError::Other(e.into())
     }
 }
 

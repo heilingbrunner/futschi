@@ -4,29 +4,45 @@ use rune::{El, Tx, row, text};
 use rune_kit::{Dialog, Kit, SegmentedControl};
 
 use super::download_bar;
-use crate::settings::Theme;
+use crate::settings::{Language, Theme};
 use crate::state::{App, Transfer};
 
 const THEMES: [Theme; 3] = [Theme::System, Theme::Light, Theme::Dark];
+const LANGUAGES: [Language; 3] = [Language::System, Language::German, Language::English];
 
 pub fn dialog(s: &App, k: &Kit, layer: &mut Vec<El>) {
     // What a running download uses must not change under it.
     let busy = matches!(s.transfer, Transfer::Running(_));
-    let theme = SegmentedControl::new(&["System", "Light", "Dark"], THEMES.iter().position(|t| *t == s.theme))
+    let l = s.lang();
+    let (appearance, language) = (l.pick("Appearance", "Darstellung"), l.pick("Language", "Sprache"));
+    let themes = ["System", l.pick("Light", "Hell"), l.pick("Dark", "Dunkel")];
+    let theme = SegmentedControl::new(&themes, THEMES.iter().position(|t| *t == s.theme))
         .key("theme")
-        .label("Appearance")
+        .label(appearance)
         .fit()
         .on_pick(|s: &mut App, i, tx: &mut Tx| s.set_theme(THEMES[i], tx))
         .build(k);
+    // Each language in its own words, to be found by those who can't read the other.
+    let languages = ["System", "Deutsch", "English"];
+    let speak = SegmentedControl::new(&languages, LANGUAGES.iter().position(|t| *t == s.language))
+        .key("language")
+        .label(language)
+        .fit()
+        .on_pick(|s: &mut App, i, _: &mut Tx| s.set_language(LANGUAGES[i]))
+        .build(k);
+    let folder = download_bar::folder(s, k, "settings-folder", busy);
+    let format = download_bar::format(s, k, "settings-format", busy);
     let body = rune::col()
         .w_full()
         .px(16.0)
         .pb(16.0)
         .gap(16.0)
-        .child(line(k, "Appearance", theme))
-        .child(line(k, "Save photos to", download_bar::folder(s, k, "settings-folder", busy)))
-        .child(line(k, "Files to download", download_bar::format(s, k, "settings-format", busy)));
-    Dialog::new("settings", "Settings")
+        .child(line(k, appearance, theme))
+        .child(line(k, language, speak))
+        .child(line(k, l.pick("Save photos to", "Fotos speichern in"), folder))
+        .child(line(k, l.pick("Files to download", "Dateiformate"), format));
+    Dialog::new("settings", l.pick("Settings", "Einstellungen"))
+        .close_label(l.pick("Close", "Schließen"))
         .width(520.0)
         .fit()
         .open(s.settings_open)

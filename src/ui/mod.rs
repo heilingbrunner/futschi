@@ -9,6 +9,7 @@ use std::cell::OnceCell;
 use rune::{Cx, El, Icon, col, icon, text};
 use rune_kit::{Button, ButtonVariant, Callout, Kit, Spinner, glyphs};
 
+use crate::lang::{Lang, Text};
 use crate::state::{App, Link};
 
 pub static PLAY: Icon =
@@ -38,23 +39,38 @@ fn kit(dark: bool) -> &'static Kit {
 pub fn view(s: &App, cx: &mut Cx<App>) -> El {
     // Clicking a button must not take the arrow keys and Space away from the photos.
     cx.keyboard_focus_only();
-    let k = kit(s.theme.is_dark(cx.system_dark()));
+    let (k, l) = (kit(s.theme.is_dark(cx.system_dark())), s.lang());
     let size = cx.window_size();
     let body = match &s.link {
         _ if !s.shots.is_empty() => grid::view(s, k, size.0),
-        Link::Ready => message(k, "No photos on the card", "Take some pictures, then plug the camera in again."),
+        Link::Ready => message(
+            k,
+            l.pick("No photos on the card", "Keine Fotos auf der Karte"),
+            l.pick(
+                "Take some pictures, then plug the camera in again.",
+                "Machen Sie ein paar Aufnahmen und schließen Sie die Kamera wieder an.",
+            ),
+        ),
         Link::Reading => waiting(
             k,
-            &format!("Reading {}", s.model),
-            "Just after the camera was switched on, a full card can take a minute or two.",
+            &l.pick(format!("Reading {}", s.model), format!("{} wird gelesen", s.model)),
+            l.pick(
+                "Just after the camera was switched on, a full card can take a minute or two.",
+                "Kurz nach dem Einschalten der Kamera kann eine volle Karte ein bis zwei Minuten dauern.",
+            ),
         ),
-        Link::Trouble(e) => message(k, "The camera can't be opened", &trouble(e)),
+        Link::Trouble(e) => message(k, l.pick(CLOSED.0, CLOSED.1), &trouble(l, e)),
         Link::Searching | Link::Lost => message(
             k,
-            "Connect your camera",
-            "Plug it in by USB and switch it on. If nothing happens, set\n\
-             CONNECTION SETTING › CONNECTION MODE to USB CARD READER\n\
-             and plug it in again.",
+            l.pick("Connect your camera", "Schließen Sie Ihre Kamera an"),
+            l.pick(
+                "Plug it in by USB and switch it on. If nothing happens, set\n\
+                 CONNECTION SETTING › CONNECTION MODE to USB CARD READER\n\
+                 and plug it in again.",
+                "Verbinden Sie sie per USB und schalten Sie sie ein. Wenn nichts passiert, stellen Sie\n\
+                 VERBINDUNGS-EINSTELLUNG › VERBINDUNGSMODUS auf USB-KARTENLESER\n\
+                 und schließen Sie sie noch einmal an.",
+            ),
         ),
     };
     let mut page = col().w_full().h_full().fill(k.c.bg_base).child(toolbar::view(s, k));
@@ -70,19 +86,29 @@ pub fn view(s: &App, cx: &mut Cx<App>) -> El {
     page.children(layer)
 }
 
-fn trouble(error: &str) -> String {
-    format!("{error}\nClose other programs that may be using it, or plug it in again.")
+const CLOSED: (&str, &str) = ("The camera can't be opened", "Die Kamera kann nicht geöffnet werden");
+
+fn trouble(l: Lang, error: &Text) -> String {
+    let advice = l.pick(
+        "Close other programs that may be using it, or plug it in again.",
+        "Schließen Sie andere Programme, die sie vielleicht verwenden, oder stecken Sie sie neu an.",
+    );
+    format!("{}\n{advice}", error.get(l))
 }
 
 fn banner(s: &App, k: &Kit) -> Option<El> {
     if s.shots.is_empty() {
         return None;
     }
+    let l = s.lang();
     let callout = match &s.link {
         Link::Lost => Callout::warning()
-            .title("Camera disconnected")
-            .description("Your selection is kept. Plug the camera in again to go on."),
-        Link::Trouble(e) => Callout::danger().title("The camera can't be opened").description(trouble(e)),
+            .title(l.pick("Camera disconnected", "Verbindung zur Kamera getrennt"))
+            .description(l.pick(
+                "Your selection is kept. Plug the camera in again to go on.",
+                "Ihre Auswahl bleibt erhalten. Schließen Sie die Kamera wieder an, um weiterzumachen.",
+            )),
+        Link::Trouble(e) => Callout::danger().title(l.pick(CLOSED.0, CLOSED.1)).description(trouble(l, e)),
         _ => return None,
     };
     Some(col().key("banner").w_full().px(16.0).pb(10.0).child(callout.build(k)))
@@ -110,13 +136,17 @@ fn centred(key: &str) -> El {
     col().key(key).w_full().grow(1.0).min_h(0.0).center().gap(14.0)
 }
 
-fn nothing_matches(k: &Kit) -> El {
+fn nothing_matches(k: &Kit, l: Lang) -> El {
     use crate::state::Filter;
     centred("nothing")
         .child(icon(&glyphs::CIRCLE_CHECK, 40.0).color(k.c.icon_faint))
-        .child(text("Nothing to show with this filter").font(k.ty.body_medium).color(k.c.text_muted))
         .child(
-            Button::new("Show all")
+            text(l.pick("Nothing to show with this filter", "Mit diesem Filter gibt es nichts zu zeigen"))
+                .font(k.ty.body_medium)
+                .color(k.c.text_muted),
+        )
+        .child(
+            Button::new(l.pick("Show all", "Alle zeigen"))
                 .variant(ButtonVariant::Neutral)
                 .on_press(|s: &mut App| s.set_filter(Filter::All))
                 .build(k),

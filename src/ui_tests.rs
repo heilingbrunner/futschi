@@ -1,6 +1,7 @@
 //! The whole app without a window: a fake camera, real threads, clicks and keys.
 
 use std::fs;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -10,8 +11,9 @@ use rune::{Env, Key, KeyEvent, Mods, Runtime, Waker};
 use crate::cache::ThumbCache;
 use crate::camera::fake::{FakeCamera, FakeConnector, TempDir};
 use crate::camera::worker::{End, Worker};
+use crate::lang::Lang;
 use crate::model::{RemoteFile, file};
-use crate::settings::Theme;
+use crate::settings::{Language, Theme};
 use crate::state::{App, Link, Transfer};
 
 const DAY: i64 = 86_400;
@@ -62,6 +64,21 @@ impl Window {
     fn key(&mut self, key: Key) {
         self.rt.key(KeyEvent { key, mods: Mods::default() });
         self.rt.frame(1.0 / 60.0);
+    }
+
+    /// Clicks the last control with this name.
+    fn pick(&mut self, name: &str) {
+        let e =
+            self.rt.elements().into_iter().rfind(|e| e.accessible_name.as_deref() == Some(name) && e.role != "text");
+        let path = e.unwrap_or_else(|| panic!("no {name}")).path;
+        self.rt.click(&path);
+    }
+
+    /// What the app had the desktop open.
+    fn opened(&mut self) -> Vec<PathBuf> {
+        let mut paths: Vec<_> = self.rt.take_path_requests().into_iter().map(|r| r.path).collect();
+        paths.extend(self.rt.take_open_with_requests().into_iter().flat_map(|r| r.paths));
+        paths
     }
 
     fn saved(&self) -> Vec<String> {
@@ -224,14 +241,9 @@ fn settings_open_apply_and_close() {
     let mut w = Window::open(card());
     w.rt.click("settings-button");
     assert!(w.rt.state.settings_open);
-    let pick = |w: &mut Window, name: &str| {
-        let e = w.rt.elements().into_iter().find(|e| e.accessible_name.as_deref() == Some(name) && e.role != "text");
-        let path = e.unwrap_or_else(|| panic!("no {name}")).path;
-        w.rt.click(&path);
-    };
-    pick(&mut w, "Dark");
+    w.pick("Dark");
     assert_eq!(w.rt.state.theme, Theme::Dark);
-    pick(&mut w, "Light");
+    w.pick("Light");
     assert_eq!(w.rt.state.theme, Theme::Light);
     // Keys don't reach the photos behind it, and Escape closes only the dialog.
     w.key(Key::Command('a'));
@@ -246,25 +258,43 @@ fn settings_open_apply_and_close() {
 fn the_help_opens_from_everywhere() {
     let mut w = Window::open(card());
     let page = w.help.join("help.html");
-    let opened = |w: &mut Window| w.rt.take_path_requests().into_iter().map(|r| r.path).collect::<Vec<_>>();
     w.rt.click("help-button");
-    assert_eq!(opened(&mut w), *std::slice::from_ref(&page));
+    assert_eq!(w.opened(), *std::slice::from_ref(&page));
     assert!(fs::read_to_string(&page).unwrap().contains("Futschi Help"));
     w.key(Key::Function(1));
-    assert_eq!(opened(&mut w), *std::slice::from_ref(&page));
+    assert_eq!(w.opened(), *std::slice::from_ref(&page));
     w.rt.click("settings-button");
     w.key(Key::Function(1));
-    assert_eq!(opened(&mut w), [page]);
+    assert_eq!(w.opened(), [page]);
     // Without a page there is nothing to open, and the app says so.
     w.rt.state.help_dir = w.dir.join("file");
     fs::write(w.dir.join("file"), "").unwrap();
     w.key(Key::Function(1));
-    assert!(opened(&mut w).is_empty() && w.rt.state.notice.is_some());
+    assert!(w.opened().is_empty() && w.rt.state.notice.is_some());
 }
 
 #[test]
 fn an_empty_card_still_offers_help() {
     let mut w = Window::open(Vec::new());
     w.rt.click("help-button");
-    assert_eq!(w.rt.take_path_requests().len(), 1);
+    assert_eq!(w.opened().len(), 1);
+}
+
+#[test]
+fn the_language_changes_at_once() {
+    let mut w = Window::open(card());
+    let has = |w: &Window, name: &str| w.rt.elements().iter().any(|e| e.accessible_name.as_deref() == Some(name));
+    assert!(has(&w, "Help") && !has(&w, "Hilfe"));
+    w.rt.click("settings-button");
+    w.pick("Deutsch");
+    w.rt.frame(1.0 / 60.0);
+    assert!(has(&w, "Hilfe") && !has(&w, "Help"));
+    w.key(Key::Function(1));
+    assert!(fs::read_to_string(w.help.join("help.html")).unwrap().contains("Futschi-Hilfe"));
+    // As the desktop, unless something else was chosen.
+    w.rt.state.system = Lang::De;
+    w.pick("English");
+    assert_eq!(w.rt.state.lang(), Lang::En);
+    w.pick("System");
+    assert_eq!((w.rt.state.language, w.rt.state.lang()), (Language::System, Lang::De));
 }

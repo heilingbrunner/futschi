@@ -6,12 +6,13 @@ use rune_kit::{Button, ButtonVariant, IconButton, IconButtonVariant, Kit, Segmen
 use crate::state::{App, Filter, Link};
 
 pub fn view(s: &App, k: &Kit) -> El {
+    let l = s.lang();
     let (dot, name) = match &s.link {
         Link::Ready => (k.c.success.icon, s.model.clone()),
         Link::Reading => (k.c.warning.icon, s.model.clone()),
-        Link::Trouble(_) => (k.c.danger.icon, "Camera unavailable".into()),
-        Link::Searching => (k.c.icon_faint, "No camera".into()),
-        Link::Lost => (k.c.warning.icon, format!("{} (disconnected)", s.model)),
+        Link::Trouble(_) => (k.c.danger.icon, l.pick("Camera unavailable", "Kamera nicht verfügbar").into()),
+        Link::Searching => (k.c.icon_faint, l.pick("No camera", "Keine Kamera").into()),
+        Link::Lost => (k.c.warning.icon, format!("{} ({})", s.model, l.pick("disconnected", "getrennt"))),
     };
     let mut camera = row()
         .grow(1.0)
@@ -23,12 +24,16 @@ pub fn view(s: &App, k: &Kit) -> El {
     if !s.shots.is_empty() {
         let count = s.shown().count();
         if s.link == Link::Reading {
-            camera = camera
-                .child(Spinner::new().size(14.0).build(k))
-                .child(text("Reading the card…").font(k.ty.body).color(k.c.text_faint).truncate());
+            camera = camera.child(Spinner::new().size(14.0).build(k)).child(
+                text(l.pick("Reading the card…", "Karte wird gelesen…"))
+                    .font(k.ty.body)
+                    .color(k.c.text_faint)
+                    .truncate(),
+            );
             return finish(s, k, camera);
         }
-        let label = if count == 1 { "1 item".into() } else { format!("{} items", grouped(count)) };
+        let items = if count == 1 { l.pick("item", "Aufnahme") } else { l.pick("items", "Aufnahmen") };
+        let label = format!("{} {items}", l.number(count));
         camera = camera.child(text(label).font(k.ty.body).color(k.c.text_faint));
     }
 
@@ -37,16 +42,17 @@ pub fn view(s: &App, k: &Kit) -> El {
 
 /// Puts what can be done with the photos next to the `camera` part.
 fn finish(s: &App, k: &Kit, camera: El) -> El {
+    let l = s.lang();
     let mut bar = row().key("toolbar").w_full().h(56.0).px(16.0).gap(16.0).items_center().child(camera);
     let gear = IconButton::new(&super::GEAR)
         .variant(IconButtonVariant::Ghost)
-        .label("Settings")
+        .label(l.pick("Settings", "Einstellungen"))
         .on_press(|s: &mut App| s.settings_open = true)
         .build(k)
         .key("settings-button");
     let help = IconButton::new(&super::HELP)
         .variant(IconButtonVariant::Ghost)
-        .label("Help")
+        .label(l.pick("Help", "Hilfe"))
         .on_press(|s: &mut App, tx: &mut Tx| s.help(tx))
         .build(k)
         .key("help-button");
@@ -56,9 +62,9 @@ fn finish(s: &App, k: &Kit, camera: El) -> El {
     }
     let current = Filter::ALL.iter().position(|f| *f == s.filter);
     bar = bar.child(
-        SegmentedControl::new(&Filter::LABELS, current)
+        SegmentedControl::new(&Filter::ALL.map(|f| f.label(l)), current)
             .key("filter")
-            .label("Show")
+            .label(l.pick("Show", "Anzeigen"))
             .fit()
             .on_pick(|s: &mut App, i, tx: &mut Tx| {
                 tx.instant();
@@ -73,7 +79,7 @@ fn finish(s: &App, k: &Kit, camera: El) -> El {
             .justify_end()
             .gap(8.0)
             .child(
-                Button::new("Clear")
+                Button::new(l.pick("Clear", "Abwählen"))
                     .variant(ButtonVariant::Ghost)
                     .shortcut("escape")
                     .disabled(s.selected.is_empty())
@@ -82,9 +88,12 @@ fn finish(s: &App, k: &Kit, camera: El) -> El {
                     .key("clear"),
             )
             .child(
-                Button::new(format!("Select new ({})", grouped(new)))
+                Button::new(format!("{} ({})", l.pick("Select new", "Neue auswählen"), l.number(new)))
                     .variant(ButtonVariant::Neutral)
-                    .help("Select everything that is not in the target folder yet")
+                    .help(l.pick(
+                        "Select everything that is not in the target folder yet",
+                        "Alles auswählen, was noch nicht im Zielordner ist",
+                    ))
                     .disabled(new == 0)
                     .on_press(|s: &mut App| s.select_new())
                     .build(k)
@@ -92,25 +101,4 @@ fn finish(s: &App, k: &Kit, camera: El) -> El {
             )
             .child(icons),
     )
-}
-
-/// `3,244`.
-pub fn grouped(n: usize) -> String {
-    let digits = n.to_string();
-    let mut out = String::new();
-    for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(c);
-    }
-    out
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn thousands_are_grouped() {
-        assert_eq!([0, 999, 1000, 1234567].map(super::grouped), ["0", "999", "1,000", "1,234,567"]);
-    }
 }

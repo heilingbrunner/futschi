@@ -2,7 +2,7 @@
 
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -13,8 +13,9 @@ use rune_kit::ZoomPan;
 
 use crate::camera::worker::{Batch, Command, End, Event, Worker};
 use crate::download::{Saved, TargetIndex};
+use crate::lang::{Lang, Text};
 use crate::model::{self, Day, Format, RemoteFile, Shot};
-use crate::settings::{Settings, Theme};
+use crate::settings::{Language, Settings, Theme};
 
 /// Thumbnails kept in memory; beyond this the longest unseen go.
 const MAX_THUMBS: usize = 4000;
@@ -24,7 +25,7 @@ const MAX_PREVIEWS: usize = 3;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Link {
     Searching,
-    Trouble(String),
+    Trouble(Text),
     Reading,
     Ready,
     /// Gone while its photos are still shown.
@@ -42,7 +43,15 @@ pub enum Filter {
 
 impl Filter {
     pub const ALL: [Filter; 4] = [Filter::All, Filter::New, Filter::Photos, Filter::Videos];
-    pub const LABELS: [&str; 4] = ["All", "New", "Photos", "Videos"];
+
+    pub fn label(self, lang: Lang) -> &'static str {
+        match self {
+            Filter::All => lang.pick("All", "Alle"),
+            Filter::New => lang.pick("New", "Neue"),
+            Filter::Photos => lang.pick("Photos", "Fotos"),
+            Filter::Videos => "Videos",
+        }
+    }
 }
 
 pub struct Thumb {
@@ -54,7 +63,7 @@ pub struct Thumb {
 pub struct Viewer {
     pub key: String,
     pub zoom: ZoomPan,
-    pub error: Option<String>,
+    pub error: Option<Text>,
 }
 
 #[derive(Debug, Default)]
@@ -66,7 +75,7 @@ pub struct Progress {
     pub current: Option<(String, u64)>,
     pub saved: usize,
     pub present: usize,
-    pub failed: Vec<(String, String)>,
+    pub failed: Vec<(String, Text)>,
     started: Option<Instant>,
     cancel: Arc<AtomicBool>,
 }
@@ -127,6 +136,9 @@ pub struct App {
     pub target: PathBuf,
     pub format: Format,
     pub theme: Theme,
+    pub language: Language,
+    /// What the desktop speaks.
+    pub system: Lang,
     pub settings_open: bool,
     /// Where the manual is written before the browser opens it.
     pub help_dir: PathBuf,
@@ -138,7 +150,7 @@ pub struct App {
     pub transfer: Transfer,
     /// Columns in the grid, as last drawn.
     pub columns: Cell<usize>,
-    pub notice: Option<String>,
+    pub notice: Option<Text>,
     settings: Option<PathBuf>,
     index: TargetIndex,
     visible: Vec<usize>,
@@ -170,6 +182,8 @@ impl App {
             target: saved.target.unwrap_or_else(crate::platform::pictures_dir),
             format: saved.format,
             theme: saved.theme,
+            language: saved.language,
+            system: Lang::default(),
             settings_open: false,
             help_dir: crate::platform::cache_dir(),
             thumbs: HashMap::new(),
@@ -295,7 +309,7 @@ impl App {
         self.request_preview();
     }
 
-    fn preview(&mut self, file: &RemoteFile, jpeg: Result<Vec<u8>, String>) {
+    fn preview(&mut self, file: &RemoteFile, jpeg: Result<Vec<u8>, Text>) {
         let id = file.id();
         match (jpeg, &self.images) {
             (Ok(jpeg), Some(images)) => {
@@ -318,7 +332,7 @@ impl App {
         }
     }
 
-    fn file_done(&mut self, file: &RemoteFile, result: Result<Saved, String>) {
+    fn file_done(&mut self, file: &RemoteFile, result: Result<Saved, Text>) {
         let Transfer::Running(p) = &mut self.transfer else { return };
         p.current = None;
         p.files_done += 1;
@@ -585,22 +599,64 @@ impl App {
         self.save_settings();
     }
 
+    pub fn set_language(&mut self, language: Language) {
+        self.language = language;
+        self.save_settings();
+    }
+
+    /// The language to show.
+    pub fn lang(&self) -> Lang {
+        self.language.lang(self.system)
+    }
+
     /// Opens the manual in the browser.
     pub fn help(&mut self, tx: &mut Tx) {
-        let opened = crate::help::write(&self.help_dir, self.theme)
-            .map_err(|e| e.to_string())
-            .and_then(|page| tx.open_path(page).map_err(|e| e.to_string()));
-        if let Err(e) = opened {
-            self.dismiss();
-            self.notice = Some(format!("The help could not be opened: {e}"));
+        match crate::help::write(&self.help_dir, self.theme, self.lang()) {
+            Ok(page) => self.launch(page, tx),
+            Err(e) => self.not_opened(&self.help_dir.clone(), e.into()),
         }
+    }
+
+    /// Opens a file or folder in the program that the desktop has for it.
+    pub fn launch(&mut self, path: PathBuf, tx: &mut Tx) {
+        let opened = if cfg!(target_os = "linux") {
+            // `open_path` goes through the desktop's "Open with" dialog, and a browser from Flatpak
+            // doesn't get to see a file chosen there.
+            let opening = path.clone();
+            tx.open_paths_with_then("xdg-open", [&path], move |s: &mut App, done, _| {
+                if let Err(e) = done {
+                    s.not_opened(&opening, e.into());
+                }
+            })
+        } else {
+            tx.open_path(&path)
+        };
+        if let Err(e) = opened {
+            self.not_opened(&path, e.into());
+        }
+    }
+
+    fn not_opened(&mut self, path: &Path, reason: Text) {
+        self.dismiss();
+        let path = crate::platform::short(path);
+        let (en, de) = (format!("{path} could not be opened"), format!("{path} kann nicht geöffnet werden"));
+        self.notice = Some(Text::because(&en, &de, reason));
     }
 
     fn save_settings(&mut self) {
         let Some(path) = &self.settings else { return };
-        let settings = Settings { target: Some(self.target.clone()), format: self.format, theme: self.theme };
+        let settings = Settings {
+            target: Some(self.target.clone()),
+            format: self.format,
+            theme: self.theme,
+            language: self.language,
+        };
         if let Err(e) = settings.save(path) {
-            self.notice = Some(format!("Your choice could not be saved: {e}"));
+            self.notice = Some(Text::because(
+                "Your choice could not be saved",
+                "Die Einstellung kann nicht gespeichert werden",
+                e,
+            ));
         }
     }
 
@@ -889,7 +945,7 @@ pub mod tests {
         let Transfer::Running(p) = &app.transfer else { panic!("running") };
         assert_eq!((p.files, p.bytes, p.total_done()), (2, 23, 5));
         app.event(Event::FileDone(b, Ok(Saved::New("B.JPG".into()))));
-        app.event(Event::FileDone(c, Err("no".into())));
+        app.event(Event::FileDone(c, Err(Text::same("no"))));
         app.event(Event::BatchDone(End::Complete));
         let Transfer::Finished(p, End::Complete) = &app.transfer else { panic!("finished") };
         assert_eq!((p.saved, p.failed.len()), (1, 1));

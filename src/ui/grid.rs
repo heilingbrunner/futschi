@@ -24,7 +24,7 @@ fn layout(width: f32) -> (usize, f32) {
 
 pub fn view(s: &App, k: &'static Kit, width: f32) -> El {
     if s.days.is_empty() {
-        return super::nothing_matches(k);
+        return super::nothing_matches(k, s.lang());
     }
     let (columns, w) = layout(width);
     s.columns.set(columns);
@@ -68,20 +68,21 @@ pub fn view(s: &App, k: &'static Kit, width: f32) -> El {
 }
 
 fn header(s: &App, k: &Kit, d: usize) -> El {
-    let day = &s.days[d];
+    let (day, l) = (&s.days[d], s.lang());
     let chosen = day.shots.iter().filter(|&&i| s.selected.contains(&s.shots[i].key)).count();
     let all = chosen == day.shots.len();
     let count = match chosen {
         0 => day.shots.len().to_string(),
-        n => format!("{n} of {} selected", day.shots.len()),
+        n => format!("{n} {} {} {}", l.pick("of", "von"), day.shots.len(), l.pick("selected", "ausgewählt")),
     };
+    let toggle = if all { l.pick("Deselect day", "Tag abwählen") } else { l.pick("Select day", "Tag auswählen") };
     row()
         .w_full()
         .h(HEADER)
         .items_center()
         .gap(10.0)
         .fill(k.c.bg_base)
-        .child(text(day.date.to_string()).font(k.ty.body_medium).color(k.c.text_base))
+        .child(text(l.date(day.date)).font(k.ty.body_medium).color(k.c.text_base))
         .child(text(count).font(k.ty.body).color(k.c.text_faint))
         .child(el().grow(1.0))
         .child(
@@ -91,9 +92,7 @@ fn header(s: &App, k: &Kit, d: usize) -> El {
                 .hover_fill(k.c.hover)
                 .cursor(Cursor::Pointer)
                 .on_press(move |s: &mut App| s.toggle_day(d))
-                .child(
-                    text(if all { "Deselect day" } else { "Select day" }).font(k.ty.ui_medium).color(k.c.text_accent),
-                ),
+                .child(text(toggle).font(k.ty.ui_medium).color(k.c.text_accent)),
         )
 }
 
@@ -111,7 +110,7 @@ fn tile(s: &App, k: &Kit, shot: &Shot, w: f32, h: f32) -> El {
             .radius(10.0)
             .center()
             .fill(k.c.success.icon)
-            .help("Already in the target folder")
+            .help(s.lang().pick("Already in the target folder", "Schon im Zielordner"))
             .child(icon(&glyphs::CHECK_SMALL, 16.0).color(k.c.white));
         frame = frame.child(badge);
     }

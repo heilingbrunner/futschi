@@ -25,6 +25,13 @@
       "problemMatcher": "$rustc"
     },
     {
+      "label": "Build release (macOS)",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/build-macos.py",
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
       "label": "Check",
       "type": "process",
       "command": "cargo",

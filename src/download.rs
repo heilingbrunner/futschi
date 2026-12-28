@@ -7,6 +7,7 @@ use std::path::Path;
 use std::time::{Duration, SystemTime};
 
 use crate::camera::{Backend, CamError, Control};
+use crate::lang::{Lang, Text};
 use crate::model::RemoteFile;
 use crate::platform::{free_space, rename_new};
 
@@ -82,20 +83,23 @@ pub fn save(
     }
     let part = dir.join(format!(".{}.futschi-part", file.name));
     let _ = fs::remove_file(&part);
-    let result = camera
-        .download(file, &part, control)
-        .and_then(|()| finish(file, dir, &part, index).map_err(|e| CamError::Other(e.to_string())));
+    let result =
+        camera.download(file, &part, control).and_then(|()| finish(file, dir, &part, index).map_err(CamError::Other));
     if result.is_err() {
         let _ = fs::remove_file(&part);
     }
     result.map(Saved::New)
 }
 
-fn finish(file: &RemoteFile, dir: &Path, part: &Path, index: &mut TargetIndex) -> io::Result<String> {
+fn finish(file: &RemoteFile, dir: &Path, part: &Path, index: &mut TargetIndex) -> Result<String, Text> {
     let handle = File::options().write(true).open(part)?;
     let size = handle.metadata()?.len();
     if size != file.size {
-        return Err(io::Error::other(format!("incomplete: got {size} of {} bytes", file.size)));
+        let expected = file.size;
+        return Err(Text::new(
+            format!("incomplete: got {size} of {expected} bytes"),
+            format!("unvollständig: {size} von {expected} Bytes erhalten"),
+        ));
     }
     if let Ok(secs) = u64::try_from(file.mtime) {
         let time = SystemTime::UNIX_EPOCH + Duration::from_secs(secs);
@@ -106,7 +110,7 @@ fn finish(file: &RemoteFile, dir: &Path, part: &Path, index: &mut TargetIndex) -
     loop {
         let name = match index.place(file) {
             Place::Free(name) => name,
-            Place::Present => return Err(io::ErrorKind::AlreadyExists.into()),
+            Place::Present => return Err(io::Error::from(io::ErrorKind::AlreadyExists).into()),
         };
         let target = dir.join(&name);
         match rename_new(part, &target) {
@@ -118,20 +122,27 @@ fn finish(file: &RemoteFile, dir: &Path, part: &Path, index: &mut TargetIndex) -
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
                 index.insert(name, fs::metadata(&target).map_or(u64::MAX, |m| m.len()));
             }
-            Err(e) => return Err(e),
+            Err(e) => return Err(e.into()),
         }
     }
 }
 
 /// Why nothing can be downloaded to `dir`, if so.
-pub fn refuse(dir: &Path, needed: u64) -> Option<String> {
+pub fn refuse(dir: &Path, needed: u64) -> Option<Text> {
     if !dir.is_dir() {
-        return Some(format!("The folder {} does not exist.", dir.display()));
+        let dir = dir.display();
+        return Some(Text::new(
+            format!("The folder {dir} does not exist."),
+            format!("Den Ordner {dir} gibt es nicht."),
+        ));
     }
     let free = free_space(dir)?;
     (needed > free).then(|| {
-        let (needed, free) = (crate::model::bytes(needed), crate::model::bytes(free));
-        format!("Not enough space: {needed} needed, {free} free.")
+        let [en, de] = [Lang::En, Lang::De].map(|l| (l.bytes(needed), l.bytes(free)));
+        Text::new(
+            format!("Not enough space: {} needed, {} free.", en.0, en.1),
+            format!("Zu wenig Platz: {} nötig, {} frei.", de.0, de.1),
+        )
     })
 }
 
@@ -209,7 +220,7 @@ mod tests {
     fn refuses_missing_folders_and_full_disks() {
         let dir = TempDir::new();
         assert_eq!(refuse(&dir, 1), None);
-        assert!(refuse(&dir, u64::MAX).unwrap().contains("Not enough space"));
-        assert!(refuse(&dir.join("gone"), 1).unwrap().contains("does not exist"));
+        assert!(refuse(&dir, u64::MAX).unwrap().get(Lang::En).contains("Not enough space"));
+        assert!(refuse(&dir.join("gone"), 1).unwrap().get(Lang::De).contains("gibt es nicht"));
     }
 }

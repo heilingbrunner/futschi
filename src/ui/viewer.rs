@@ -5,6 +5,7 @@ use rune_kit::{Button, ButtonVariant, Canvas, IconButton, IconButtonVariant, Spi
 
 use super::PLAY;
 use super::grid::label;
+use crate::lang::Text;
 use crate::model;
 use crate::state::App;
 
@@ -14,10 +15,11 @@ pub fn view(s: &App, window: (f32, f32)) -> El {
     // Photos look best on a dark surround, whatever the system theme.
     let k = super::kit(true);
     let (Some(viewer), Some(shot)) = (&s.viewer, s.viewed()) else { return el() };
-    let mut about = vec![format!("{}, {}", model::Date::local(shot.time), model::clock(shot.time))];
+    let l = s.lang();
+    let mut about = vec![format!("{}, {}", l.date(model::Date::local(shot.time)), model::clock(shot.time))];
     let sizes: Vec<_> = [("JPEG", &shot.jpeg), ("RAW", &shot.raw), ("Video", &shot.video)]
         .into_iter()
-        .filter_map(|(kind, f)| Some(format!("{kind} {}", model::bytes(f.as_ref()?.size))))
+        .filter_map(|(kind, f)| Some(format!("{kind} {}", l.bytes(f.as_ref()?.size))))
         .collect();
     about.extend(sizes);
 
@@ -32,7 +34,7 @@ pub fn view(s: &App, window: (f32, f32)) -> El {
         .gap(12.0)
         .items_center()
         .child(
-            ghost(&glyphs::CLOSE, "Close")
+            ghost(&glyphs::CLOSE, l.pick("Close", "Schließen"))
                 .on_press(|s: &mut App, tx: &mut rune::Tx| s.close(tx))
                 .build(k)
                 .key("viewer-close"),
@@ -40,23 +42,27 @@ pub fn view(s: &App, window: (f32, f32)) -> El {
         .child(text(shot.name.clone()).font(k.ty.body_medium).color(k.c.text_base))
         .child(text(about.join("  ·  ")).font(k.ty.body).color(k.c.text_muted).truncate().shrink())
         .child(el().grow(1.0))
-        .child(text(place.map_or(String::new(), |(i, n)| format!("{i} of {n}"))).font(k.ty.body).color(k.c.text_faint))
         .child(
-            ghost(&glyphs::CHEVRON_LEFT, "Previous")
+            text(place.map_or(String::new(), |(i, n)| format!("{i} {} {n}", l.pick("of", "von"))))
+                .font(k.ty.body)
+                .color(k.c.text_faint),
+        )
+        .child(
+            ghost(&glyphs::CHEVRON_LEFT, l.pick("Previous", "Vorheriges"))
                 .disabled(place.is_none_or(|(i, _)| i == 1))
                 .on_press(|s: &mut App| s.step(false))
                 .build(k)
                 .key("previous"),
         )
         .child(
-            ghost(&glyphs::CHEVRON_RIGHT, "Next")
+            ghost(&glyphs::CHEVRON_RIGHT, l.pick("Next", "Nächstes"))
                 .disabled(place.is_none_or(|(i, n)| i == n))
                 .on_press(|s: &mut App| s.step(true))
                 .build(k)
                 .key("next"),
         )
         .child(
-            Button::new(if selected { "Selected" } else { "Select" })
+            Button::new(if selected { l.pick("Selected", "Ausgewählt") } else { l.pick("Select", "Auswählen") })
                 .variant(if selected { ButtonVariant::Contrast } else { ButtonVariant::Neutral })
                 .pressed(selected)
                 .on_press(move |s: &mut App| s.click(&key, false))
@@ -66,9 +72,16 @@ pub fn view(s: &App, window: (f32, f32)) -> El {
 
     let pane = [window.0, (window.1 - BAR).max(1.0)];
     let full = s.full_size();
-    let failed = viewer.error.clone().or_else(|| Some(full?.error()?.to_string()));
+    let failed = viewer.error.clone().or_else(|| Some(Text::same(full?.error()?)));
     let body = if shot.is_video() {
-        note(k, "Videos can be downloaded but not played here").child(icon(&PLAY, 64.0).color(k.c.icon_faint))
+        note(
+            k,
+            l.pick(
+                "Videos can be downloaded but not played here",
+                "Videos lassen sich herunterladen, aber hier nicht abspielen",
+            ),
+        )
+        .child(icon(&PLAY, 64.0).color(k.c.icon_faint))
     } else {
         let sharp = full.and_then(|i| Some((i.pixels().clone(), i.size()?)));
         let rough = || {
@@ -93,9 +106,11 @@ pub fn view(s: &App, window: (f32, f32)) -> El {
     };
     let mut body = col().w_full().grow(1.0).min_h(0.0).child(body);
     if let Some(e) = failed {
-        body = body.child(pill(k).child(text(format!("No full-size view: {e}")).font(k.ty.body).color(k.c.danger.fg)));
+        let sorry = format!("{}: {}", l.pick("No full-size view", "Keine große Ansicht"), e.get(l));
+        body = body.child(pill(k).child(text(sorry).font(k.ty.body).color(k.c.danger.fg)));
     } else if full.is_none() && !shot.is_video() {
-        let loading = text("Loading full size").font(k.ty.body).color(k.c.text_muted);
+        let loading =
+            text(l.pick("Loading full size", "Große Ansicht wird geladen")).font(k.ty.body).color(k.c.text_muted);
         body = body.child(pill(k).child(Spinner::new().size(14.0).build(k)).child(loading));
     }
     let badge = label(shot).map(|l| pill_at(k, false).child(text(l).font(k.ty.small_medium).color(k.c.text_muted)));

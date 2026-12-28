@@ -14,6 +14,7 @@ use super::{Backend, CamError, Connector, Control};
 use crate::cache::ThumbCache;
 use crate::download::{self, Saved, TargetIndex};
 use crate::exif;
+use crate::lang::Text;
 use crate::model::{self, Kind, RemoteFile};
 use crate::thumb::{self, Picture};
 
@@ -48,7 +49,7 @@ pub enum Event {
     /// No camera is plugged in.
     Searching,
     /// A camera is there but can't be used.
-    Trouble(String),
+    Trouble(Text),
     Connected(String),
     /// What is on the card. Until `done`, folders not read yet are as they were last time.
     Listed {
@@ -59,10 +60,10 @@ pub enum Event {
     /// `None` when there is no thumbnail to show.
     Thumb(Arc<RemoteFile>, Option<Picture>),
     /// A full-size JPEG.
-    Preview(Arc<RemoteFile>, Result<Vec<u8>, String>),
+    Preview(Arc<RemoteFile>, Result<Vec<u8>, Text>),
     FileStarted(Arc<RemoteFile>),
     FileProgress(u64),
-    FileDone(Arc<RemoteFile>, Result<Saved, String>),
+    FileDone(Arc<RemoteFile>, Result<Saved, Text>),
     BatchDone(End),
 }
 
@@ -72,7 +73,7 @@ pub enum End {
     Cancelled,
     Lost,
     /// Nothing was downloaded, for this reason.
-    Refused(String),
+    Refused(Text),
 }
 
 /// The app's end of the camera thread.
@@ -246,7 +247,7 @@ impl Link {
 
     fn run(&mut self, connector: &mut dyn Connector) {
         // Only changes are reported, not every look.
-        let mut last: Option<Option<String>> = None;
+        let mut last: Option<Option<Text>> = None;
         while !self.quit {
             let trouble = match connector.connect() {
                 Ok(Some(mut camera)) => {
@@ -264,7 +265,7 @@ impl Link {
                     }
                 }
                 Ok(None) => None,
-                Err(e) => Some(e.to_string()),
+                Err(e) => Some(e.text()),
             };
             if last.as_ref() != Some(&trouble) {
                 self.send(trouble.clone().map_or(Event::Searching, Event::Trouble));
@@ -372,13 +373,17 @@ impl Link {
             Work::EndBatch(end) => self.end_batch(end),
             Work::Save(file) => self.save(camera, file, index)?,
             Work::Preview(file) if !self.queue.known.contains(&file.id()) => {
-                self.send(Event::Preview(file, Err("This photo is no longer on the card.".into())));
+                let gone =
+                    Text::new("This photo is no longer on the card.", "Dieses Foto ist nicht mehr auf der Karte.");
+                self.send(Event::Preview(file, Err(gone)));
             }
             Work::Preview(file) => {
                 let jpeg = match camera.read(&file) {
                     Ok(raf) if file.kind() == Some(Kind::Raw) => {
                         let jpeg = exif::raf_jpeg(&raf).map(<[u8]>::to_vec);
-                        jpeg.ok_or_else(|| "This RAW file has no preview.".into())
+                        jpeg.ok_or_else(|| {
+                            Text::new("This RAW file has no preview.", "Diese RAW-Datei enthält keine Vorschau.")
+                        })
                     }
                     Ok(jpeg) => Ok(jpeg),
                     Err(CamError::Other(e)) => Err(e),

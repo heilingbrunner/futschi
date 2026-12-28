@@ -116,8 +116,21 @@ mod sys {
         }
     }
 
-    /// libgphoto2 is installed with its drivers here.
-    pub fn use_bundled_camera_drivers() {}
+    /// Points libgphoto2 at the drivers in Futschi.app: it only knows where they were when it was
+    /// built. Must run before anything uses it, and before there are other threads.
+    pub fn use_bundled_camera_drivers() {
+        // Outside a bundle, and on Linux, libgphoto2 is installed with its drivers.
+        #[cfg(target_os = "macos")]
+        if let Some(contents) = std::env::current_exe().ok().as_deref().and_then(|exe| exe.parent()?.parent()) {
+            for (name, dir) in [("CAMLIBS", "Resources/camlibs"), ("IOLIBS", "Resources/iolibs")] {
+                let dir = contents.join(dir);
+                if dir.is_dir() {
+                    // SAFETY: no other thread is running yet.
+                    unsafe { std::env::set_var(name, dir) };
+                }
+            }
+        }
+    }
 }
 
 #[cfg(windows)]

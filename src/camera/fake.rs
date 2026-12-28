@@ -9,6 +9,7 @@ use std::time::{Duration, SystemTime};
 
 use super::{Backend, CamError, Connector, Control};
 use crate::exif;
+use crate::lang::Text;
 use crate::model::{Kind, RemoteFile};
 use crate::thumb::RawThumb;
 
@@ -60,7 +61,7 @@ impl FakeCamera {
 
     fn content(&self, file: &RemoteFile) -> Result<Vec<u8>, CamError> {
         match &self.dir {
-            Some(dir) => fs::read(dir.join(&file.name)).map_err(|e| CamError::Other(e.to_string())),
+            Some(dir) => Ok(fs::read(dir.join(&file.name))?),
             None => Ok(vec![0xab; file.size as usize]),
         }
     }
@@ -93,7 +94,7 @@ impl Backend for FakeCamera {
     fn info(&mut self, folder: &str, name: &str) -> Result<RemoteFile, CamError> {
         self.plugged()?;
         let file = self.files.iter().find(|f| f.folder == folder && f.name == name);
-        file.cloned().ok_or_else(|| CamError::Other("no such file".into()))
+        file.cloned().ok_or_else(|| CamError::Other(Text::same("no such file")))
     }
 
     fn thumbnail(&mut self, file: &RemoteFile) -> Result<Option<RawThumb>, CamError> {
@@ -114,17 +115,16 @@ impl Backend for FakeCamera {
     }
 
     fn download(&mut self, file: &RemoteFile, to: &Path, control: &mut Control<'_>) -> Result<(), CamError> {
-        let io = |e: std::io::Error| CamError::Other(e.to_string());
         let content = self.content(file)?;
         let content = if self.truncate { &content[..content.len() / 2] } else { &content[..] };
-        let mut out = File::create_new(to).map_err(io)?;
+        let mut out = File::create_new(to)?;
         let mut done = 0;
         for chunk in content.chunks((content.len() / 10).max(1)) {
             self.plugged()?;
             if control.cancelled() {
                 return Err(CamError::Cancelled);
             }
-            out.write_all(chunk).map_err(io)?;
+            out.write_all(chunk)?;
             done += chunk.len() as u64;
             (control.progress)(done);
             if self.slow {

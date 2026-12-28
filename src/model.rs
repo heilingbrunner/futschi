@@ -164,43 +164,10 @@ impl Date {
     }
 }
 
-impl std::fmt::Display for Date {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        const DAYS: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-        const MONTHS: [&str; 12] = [
-            "January",
-            "February",
-            "March",
-            "April",
-            "May",
-            "June",
-            "July",
-            "August",
-            "September",
-            "October",
-            "November",
-            "December",
-        ];
-        let weekday = DAYS[self.weekday as usize % 7];
-        let month = MONTHS[(self.month as usize).clamp(1, 12) - 1];
-        write!(f, "{weekday}, {} {month} {}", self.day, self.year)
-    }
-}
-
 /// `14:05` in local time.
 pub fn clock(secs: i64) -> String {
     let tm = local_time(secs);
     format!("{:02}:{:02}", tm.tm_hour, tm.tm_min)
-}
-
-/// `12.1 MB`, in decimal units as file managers show them.
-pub fn bytes(n: u64) -> String {
-    let n = n as f64;
-    match n {
-        n if n >= 1e9 => format!("{:.1} GB", n / 1e9),
-        n if n >= 1e6 => format!("{:.1} MB", n / 1e6),
-        n => format!("{:.0} KB", (n / 1e3).ceil()),
-    }
 }
 
 #[cfg(test)]
