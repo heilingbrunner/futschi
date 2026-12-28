@@ -1,4 +1,4 @@
-//! The manual: `help.md` and `help.de.md` are built in and shown as a web page.
+//! The manual: `help.en.md` and `help.de.md` are built in and shown as a web page.
 
 use std::path::{Path, PathBuf};
 use std::{fs, io};
@@ -8,7 +8,7 @@ use pulldown_cmark::{Options, Parser, html};
 use crate::lang::Lang;
 use crate::settings::Theme;
 
-const ENGLISH: &str = include_str!("../help.md");
+const ENGLISH: &str = include_str!("../help.en.md");
 const GERMAN: &str = include_str!("../help.de.md");
 const STYLE: &str = include_str!("help.css");
 

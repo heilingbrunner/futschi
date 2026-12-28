@@ -12,7 +12,7 @@ On the camera, set CONNECTION SETTING › CONNECTION MODE to **USB CARD READER**
 | Double-click, Space | Large view |
 | Arrow keys, Enter | Move, select |
 | Ctrl+, | Settings: light or dark, language, target folder, file format |
-| F1 | Help in the browser, from [help.md](help.md) or [help.de.md](help.de.md) |
+| F1 | Help in the browser, from [help.en.md](help.en.md) or [help.de.md](help.de.md) |
 
 ## Supported cameras
 
@@ -42,7 +42,13 @@ Other models may work through libgphoto2's generic PTP driver.
 
 ## Installing
 
-**Linux** needs libgphoto2: `libgphoto2` on Arch and Fedora, `libgphoto2-6t64` on Ubuntu 24.04.
+**Linux** needs libgphoto2:
+
+```sh
+sudo pacman -S libgphoto2          # Arch
+sudo dnf install libgphoto2        # Fedora
+sudo apt install libgphoto2-6t64   # Ubuntu 24.04
+```
 
 **macOS** 14 or later needs nothing else installed. Which file to take depends on the processor,
 shown under Apple menu › **About This Mac**:
@@ -55,14 +61,36 @@ shown under Apple menu › **About This Mac**:
 `arm64` and `aarch64` are two names for the same thing: Apple uses the first, Rust the second.
 
 The app is not registered with Apple, so macOS refuses it the first time; allow it in System
-Settings › Privacy & Security with **Open Anyway**. macOS opens cameras by itself; if Futschi says
-that the camera can't be opened, close Photos and Image Capture.
+Settings › Privacy & Security with **Open Anyway**. If it still doesn't start:
+
+| What happens | What to do |
+|---|---|
+| "Apple could not verify…", and no **Open Anyway** | Try to open the app once more, then look in Privacy & Security again: the button only shows for a while after a try |
+| "Futschi is damaged and can't be opened" | Download the zip again from the release page. If the message stays, remove the download mark, as below |
+| "not supported on this Mac", "Bad CPU type" | Take the file for the other processor, as in the table above |
+| It needs a newer macOS | Update to macOS 14 or later |
+| "Library not loaded: …libgphoto2…" | Only when installed with `cargo install`: `brew install libgphoto2` |
+| Nothing, or it closes at once | Start it in the Terminal, as below, to see why |
+
+These are for the Terminal, with Futschi.app in the Applications folder. The first removes the mark
+that macOS puts on downloads, and with it the check by Apple, so only do that with a file from the
+release page. The second starts the app and shows any error.
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Futschi.app
+/Applications/Futschi.app/Contents/MacOS/futschi
+```
+
+macOS opens cameras by itself. If Futschi says that the camera can't be opened, close Photos and
+Image Capture and plug the camera in again. If that doesn't help, run `killall ptpcamerad` in the
+Terminal, which ends the part of macOS that holds the camera; macOS may start it again by itself.
 
 **Windows** needs nothing else installed, but its own camera driver keeps other programs out. Give
 the camera the WinUSB driver with [Zadig](https://zadig.akeo.ie). After that, Windows itself no
 longer shows the camera until you remove the driver in the Device Manager.
 
-The camera has only been tried on Linux so far, and the macOS app has not been started on a Mac yet.
+The camera has only been tried on Linux so far. On a Mac, the app failed to start when first tried;
+the cause is not known yet.
 
 ## Building
 

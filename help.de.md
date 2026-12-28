@@ -88,13 +88,31 @@ kann das Herunterladen fehlschlagen.
 
 ## Wenn etwas nicht funktioniert
 
+**Futschi startet unter Linux nicht.** Es braucht die Kamera-Bibliothek libgphoto2. Installieren Sie
+sie mit `sudo pacman -S libgphoto2` unter Arch, `sudo dnf install libgphoto2` unter Fedora oder
+`sudo apt install libgphoto2-6t64` unter Ubuntu 24.04.
+
+**Futschi startet auf dem Mac nicht.** Der Mac lehnt es zuerst ab, weil es nicht bei Apple
+registriert ist.
+
+- Versuchen Sie, es zu öffnen, und wählen Sie dann in Systemeinstellungen › Datenschutz &
+  Sicherheit **Dennoch öffnen**.
+- Meldet der Mac, dass Futschi beschädigt ist, laden Sie es noch einmal herunter. Bleibt die Meldung,
+  geben Sie im Terminal `xattr -dr com.apple.quarantine /Applications/Futschi.app` ein. Das schaltet
+  Apples Prüfung für Futschi ab; tun Sie es nur mit einer Datei von der Release-Seite.
+- Meldet der Mac, dass Futschi nicht unterstützt wird, nehmen Sie die Datei für den anderen
+  Prozessor: `arm64` für Apple M1 und neuer, `x86_64` für Intel. Futschi braucht macOS 14 oder neuer.
+- Passiert gar nichts, geben Sie im Terminal `/Applications/Futschi.app/Contents/MacOS/futschi` ein.
+  Dort steht dann, was schiefgegangen ist.
+
 **Die Kamera wird nicht gefunden.** Prüfen Sie den Verbindungsmodus (siehe oben). Die Kamera
 übernimmt einen neuen Modus erst, wenn Sie sie abziehen und wieder anschließen. Versuchen Sie ein
 anderes Kabel oder einen USB-Anschluss direkt am Computer.
 
 **Die Kamera kann nicht geöffnet werden.** Vielleicht verwendet sie gerade ein anderes Programm.
 Schließen Sie andere Fotoprogramme und schließen Sie die Kamera dann neu an. Auf dem Mac sind das oft
-Fotos oder Digitale Bilder.
+Fotos oder Digitale Bilder. Hilft das Schließen nicht, geben Sie im Terminal `killall ptpcamerad` ein
+und versuchen Sie es noch einmal.
 
 **Windows lässt Futschi nicht an die Kamera.** Der Kameratreiber von Windows sperrt andere Programme
 aus. Geben Sie der Kamera mit [Zadig](https://zadig.akeo.ie) den Treiber WinUSB. Danach zeigt Windows

@@ -86,11 +86,27 @@ Models that are not listed may work as well. With some old models, downloads may
 
 ## If something doesn't work
 
+**Futschi doesn't start on Linux.** It needs the camera library libgphoto2. Install it with
+`sudo pacman -S libgphoto2` on Arch, `sudo dnf install libgphoto2` on Fedora or
+`sudo apt install libgphoto2-6t64` on Ubuntu 24.04.
+
+**Futschi doesn't start on a Mac.** Macs refuse it at first, because it is not registered with Apple.
+
+- Try to open it, then go to System Settings › Privacy & Security and choose **Open Anyway**.
+- If the Mac says that Futschi is damaged, download it again. If the message stays, enter
+  `xattr -dr com.apple.quarantine /Applications/Futschi.app` in the Terminal. This turns off Apple's
+  check for Futschi, so only do it with a file from the release page.
+- If the Mac says that Futschi is not supported, take the file for the other processor: `arm64` for
+  Apple M1 and later, `x86_64` for Intel. Futschi needs macOS 14 or later.
+- If nothing happens, enter `/Applications/Futschi.app/Contents/MacOS/futschi` in the Terminal. It
+  shows what went wrong.
+
 **The camera is not found.** Check the connection mode above. The camera only uses a new mode
 after you unplug it and plug it in again. Try another cable or a USB port directly on the computer.
 
 **The camera can't be opened.** Another program may be using it. Close other photo programs, then
 plug the camera in again. On a Mac, these are often Photos or Image Capture.
+If closing them doesn't help, enter `killall ptpcamerad` in the Terminal and try again.
 
 **Windows doesn't let Futschi use the camera.** Windows' own camera driver keeps other programs
 out. Give the camera the WinUSB driver with [Zadig](https://zadig.akeo.ie). After that, Windows
