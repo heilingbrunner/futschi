@@ -2,9 +2,11 @@
 """Builds Futschi.app for macOS on Linux, for Apple and for Intel processors.
 
 Needs clang, llvm and pkg-config. libgphoto2 and what it uses come ready-made from Homebrew into
-target/macos; the results are target/dist/futschi-macos-arm64.zip and futschi-macos-x86_64.zip.
+target/macos; the results are target/dist/futschi-macos-arm64.zip and futschi-macos-x86_64.zip,
+or with another --profile, such as release-z, futschi-macos-arm64-z.zip and so on.
 """
 
+import argparse
 import hashlib
 import io
 import os
@@ -61,6 +63,14 @@ WORK = ROOT / "target" / "macos"
 DIST = ROOT / "target" / "dist"
 # Where a program in the bundle finds the libraries.
 INSIDE = "@executable_path/../Frameworks/"
+
+
+def profile():
+    """The Cargo profile to build with, and what it adds to the names of the results."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--profile", default="release", choices=["release", "release-2", "release-z"])
+    name = parser.parse_args().profile
+    return name, name.removeprefix("release")
 
 
 def fetch(url, sha256, headers={}):
@@ -153,11 +163,11 @@ def stubs():
     return sdk
 
 
-def build(sdk):
+def build(sdk, profile):
     sysroot = Path(run("rustc", "--print", "sysroot").strip())
     [linker] = sysroot.glob("lib/rustlib/*/bin/rust-lld")
     env = os.environ | {"SDKROOT": str(sdk), "MACOSX_DEPLOYMENT_TARGET": MACOS}
-    command = ["cargo", "build", "--release", "--locked"]
+    command = ["cargo", "build", "--profile", profile, "--locked"]
     for arch, target in TARGETS.items():
         suffix = target.replace("-", "_")
         flags = ["-Clinker-flavor=ld64.lld", "-Clink-arg=-undefined", "-Clink-arg=dynamic_lookup"]
@@ -181,14 +191,14 @@ def signer():
     return tool
 
 
-def pack(arch):
-    root, name = WORK / arch, f"futschi-macos-{arch}"
+def pack(arch, profile, suffix):
+    root, name = WORK / arch, f"futschi-macos-{arch}{suffix}"
     out = DIST / name
     shutil.rmtree(out, ignore_errors=True)
     contents = out / "Futschi.app" / "Contents"
     for part in ("MacOS", "Frameworks", *(f"Resources/{d}" for d in DRIVERS)):
         (contents / part).mkdir(parents=True)
-    todo = [Path(shutil.copy2(ROOT / "target" / TARGETS[arch] / "release/futschi", contents / "MacOS"))]
+    todo = [Path(shutil.copy2(ROOT / "target" / TARGETS[arch] / profile / "futschi", contents / "MacOS"))]
     for kind, pattern in DRIVERS.items():
         [driver] = root.glob(pattern)
         todo.append(Path(shutil.copy2(driver, contents / "Resources" / kind)))
@@ -231,11 +241,12 @@ def pack(arch):
 
 
 if __name__ == "__main__":
+    name, suffix = profile()
     with ThreadPoolExecutor() as pool:
         list(pool.map(lambda p: bottle(*p), [(n, s) for n, sums in PACKAGES.items() for s in sums]))
     for arch in TARGETS:
         install(arch)
     signer()
-    build(stubs())
+    build(stubs(), name)
     for arch in TARGETS:
-        pack(arch)
+        pack(arch, name, suffix)

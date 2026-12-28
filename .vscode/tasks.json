@@ -18,6 +18,22 @@
       "problemMatcher": "$rustc"
     },
     {
+      "label": "Build release (Linux, level 2)",
+      "type": "process",
+      "command": "cargo",
+      "args": ["build", "--profile", "release-2"],
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "Build release (Linux, level z)",
+      "type": "process",
+      "command": "cargo",
+      "args": ["build", "--profile", "release-z"],
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
       "label": "Build release (Windows)",
       "type": "process",
       "command": "${workspaceFolder}/scripts/build-windows.py",
@@ -25,9 +41,41 @@
       "problemMatcher": "$rustc"
     },
     {
+      "label": "Build release (Windows, level 2)",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/build-windows.py",
+      "args": ["--profile", "release-2"],
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "Build release (Windows, level z)",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/build-windows.py",
+      "args": ["--profile", "release-z"],
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
       "label": "Build release (macOS)",
       "type": "process",
       "command": "${workspaceFolder}/scripts/build-macos.py",
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "Build release (macOS, level 2)",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/build-macos.py",
+      "args": ["--profile", "release-2"],
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "Build release (macOS, level z)",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/build-macos.py",
+      "args": ["--profile", "release-z"],
       "group": "build",
       "problemMatcher": "$rustc"
     },

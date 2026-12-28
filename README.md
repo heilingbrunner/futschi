@@ -68,6 +68,7 @@ cargo test                                # without a camera
 cargo test real_camera -- --ignored --test-threads=1   # with one
 scripts/build-windows.py                  # Windows, from Linux; also needs lld and llvm
 scripts/build-macos.py                    # macOS, from Linux; also needs llvm
+scripts/build-macos.py --profile release-z   # with another profile; the same for Windows
 ```
 
 `.github/workflows/release.yml` builds Linux, Windows and macOS on GitHub for every `v*` tag.

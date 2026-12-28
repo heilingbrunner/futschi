@@ -2,9 +2,11 @@
 """Builds futschi for Windows on Linux and packs it with everything it needs.
 
 Needs clang, lld, llvm and pkg-config. libgphoto2 comes ready-made from MSYS2
-(its CLANG64 packages) into target/msys2; the result is target/dist/futschi-windows-x86_64.zip.
+(its CLANG64 packages) into target/msys2; the result is target/dist/futschi-windows-x86_64.zip,
+or with another --profile, such as release-z, futschi-windows-x86_64-z.zip.
 """
 
+import argparse
 import hashlib
 import os
 import re
@@ -28,6 +30,14 @@ ROOT = Path(__file__).resolve().parent.parent
 MSYS = ROOT / "target" / "msys2"
 SYSROOT = MSYS / "clang64"
 DIST = ROOT / "target" / "dist"
+
+
+def profile():
+    """The Cargo profile to build with, and what it adds to the names of the results."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--profile", default="release", choices=["release", "release-2", "release-z"])
+    name = parser.parse_args().profile
+    return name, name.removeprefix("release")
 
 
 def fetch(name):
@@ -88,7 +98,7 @@ def install():
     stamp.write_text(versions)
 
 
-def build():
+def build(profile):
     linker = MSYS / "clang"
     [resources] = SYSROOT.glob("lib/clang/*")
     flags = f'--target=x86_64-w64-mingw32 --sysroot="{SYSROOT}" -L"{SYSROOT}/lib" -B"{SYSROOT}/lib"'
@@ -104,7 +114,7 @@ def build():
         f"PKG_CONFIG_SYSROOT_DIR_{suffix}": str(MSYS),
         f"BINDGEN_EXTRA_CLANG_ARGS_{suffix}": f"--target=x86_64-w64-mingw32 --sysroot={SYSROOT} -I{SYSROOT}/include",
     }
-    subprocess.run(["cargo", "build", "--release", "--locked", "--target", TARGET], cwd=ROOT, env=env, check=True)
+    subprocess.run(["cargo", "build", "--profile", profile, "--locked", "--target", TARGET], cwd=ROOT, env=env, check=True)
 
 
 def imports(file):
@@ -112,12 +122,12 @@ def imports(file):
     return re.findall(r"DLL Name: (\S+)", out)
 
 
-def pack():
-    name = "futschi-windows-x86_64"
+def pack(profile, suffix):
+    name = "futschi-windows-x86_64" + suffix
     out = DIST / name
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    todo = [shutil.copy2(ROOT / "target" / TARGET / "release/futschi.exe", out)]
+    todo = [shutil.copy2(ROOT / "target" / TARGET / profile / "futschi.exe", out)]
     for pattern in DRIVERS:
         [driver] = SYSROOT.glob(pattern)
         to = out / driver.relative_to(SYSROOT)
@@ -139,6 +149,7 @@ def pack():
 
 
 if __name__ == "__main__":
+    name, suffix = profile()
     install()
-    build()
-    pack()
+    build(name)
+    pack(name, suffix)
