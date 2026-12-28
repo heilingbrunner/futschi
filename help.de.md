@@ -93,8 +93,10 @@ kann das Herunterladen fehlschlagen.
 ## Wenn etwas nicht funktioniert
 
 **Futschi startet unter Linux nicht.** Es braucht die Kamera-Bibliothek libgphoto2. Installieren Sie
-sie mit `sudo pacman -S libgphoto2` unter Arch, `sudo dnf install libgphoto2` unter Fedora oder
-`sudo apt install libgphoto2-6t64` unter Ubuntu 24.04.
+sie mit 
+- `sudo pacman -S libgphoto2` unter Arch, 
+- `sudo dnf install libgphoto2` unter Fedora
+- `sudo apt install libgphoto2-6t64` unter Ubuntu 24.04
 
 **Futschi startet auf dem Mac nicht.** Der Mac lehnt es zuerst ab, weil es nicht bei Apple
 registriert ist.

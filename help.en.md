@@ -90,8 +90,9 @@ Models that are not listed may work as well. With some old models, downloads may
 ## If something doesn't work
 
 **Futschi doesn't start on Linux.** It needs the camera library libgphoto2. Install it with
-`sudo pacman -S libgphoto2` on Arch, `sudo dnf install libgphoto2` on Fedora or
-`sudo apt install libgphoto2-6t64` on Ubuntu 24.04.
+- `sudo pacman -S libgphoto2` on Arch, 
+- `sudo dnf install libgphoto2` on Fedora
+- `sudo apt install libgphoto2-6t64` on Ubuntu 24.04
 
 **Futschi doesn't start on a Mac.** Macs refuse it at first, because it is not registered with Apple.
 
