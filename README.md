@@ -44,10 +44,19 @@ Other models may work through libgphoto2's generic PTP driver.
 
 **Linux** needs libgphoto2: `libgphoto2` on Arch and Fedora, `libgphoto2-6t64` on Ubuntu 24.04.
 
-**macOS** 14 or later needs nothing else installed. Take the `arm64` file for Apple processors (M1
-and later) and `x86_64` for Intel. The app is not registered with Apple, so macOS refuses it the
-first time; allow it in System Settings › Privacy & Security with **Open Anyway**. macOS opens
-cameras by itself; if Futschi says that the camera can't be opened, close Photos and Image Capture.
+**macOS** 14 or later needs nothing else installed. Which file to take depends on the processor,
+shown under Apple menu › **About This Mac**:
+
+| Processor | File | Rust target |
+|---|---|---|
+| Apple M1 and later | `futschi-macos-arm64.zip` | `aarch64-apple-darwin` |
+| Intel | `futschi-macos-x86_64.zip` | `x86_64-apple-darwin` |
+
+`arm64` and `aarch64` are two names for the same thing: Apple uses the first, Rust the second.
+
+The app is not registered with Apple, so macOS refuses it the first time; allow it in System
+Settings › Privacy & Security with **Open Anyway**. macOS opens cameras by itself; if Futschi says
+that the camera can't be opened, close Photos and Image Capture.
 
 **Windows** needs nothing else installed, but its own camera driver keeps other programs out. Give
 the camera the WinUSB driver with [Zadig](https://zadig.akeo.ie). After that, Windows itself no
