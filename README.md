@@ -12,6 +12,33 @@ On the camera, set CONNECTION SETTING › CONNECTION MODE to **USB CARD READER**
 | Double-click, Space | Large view |
 | Arrow keys, Enter | Move, select |
 | Ctrl+, | Settings: light or dark, target folder, file format |
+| F1 | Help in the browser, from [help.md](help.md) |
+
+## Supported cameras
+
+Only the **X100V** has been tried. Futschi opens any camera that libgphoto2 can read over USB (PTP);
+version 2.5.34 lists these from Fujifilm:
+
+| Series | Models |
+|---|---|
+| X100 | X100F, X100V, X100VI |
+| X-T | X-T1, X-T2, X-T3, X-T4, X-T5, X-T10, X-T20, X-T30 |
+| X-H, X-Pro | X-H1, X-H2, X-H2S, X-Pro2, X-Pro3 |
+| X-E, X-S, X-M, X-A | X-E1, X-E2, X-E3, X-E4, X-E5, X-S10, X-M1, X-M5, X-A2, X-A5 |
+| GFX | GFX 50S, GFX 50R, GFX100, GFX100 II, GFX 100S |
+| X compact | X10, X20, X30, X70, XF1, X-S1 |
+| FinePix A, AV, E | A220, A330, A610, A800, A820, A920, AV-150, E900 |
+| FinePix F | F20, F30, F31fd, F40fd, F50fd, F60fd, F70 EXR, F80EXR, F100fd, F200 EXR |
+| FinePix S, SL, HS | S100fs, S1000fd, S1500, S1800, S2000HD, S2500HD, S2950, S2980, S4200, S4300, S4850, S5700, S5800, S6500fd, S7000, S8600, S9500, SL1000, HS30EXR |
+| FinePix others | H20EXR, JX370, S5 Pro, T200, Z35, Z100fd, Z700EXR |
+
+Other models may work through libgphoto2's generic PTP driver.
+
+- HEIF photos (`.HIF`), which newer models can take, are not shown yet.
+- The camera has to support reading files in parts (PTP GetPartialObject). Some old models may not,
+  and then downloads fail.
+- On cameras that aren't 3:2, such as the GFX, thumbnails of photos without a JPEG are cropped a
+  little. The files are not affected.
 
 ## Installing
 

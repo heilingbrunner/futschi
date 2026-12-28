@@ -128,6 +128,8 @@ pub struct App {
     pub format: Format,
     pub theme: Theme,
     pub settings_open: bool,
+    /// Where the manual is written before the browser opens it.
+    pub help_dir: PathBuf,
     pub thumbs: HashMap<String, Thumb>,
     pub viewer: Option<Viewer>,
     /// Takes zoom events that arrive after the viewer closed.
@@ -169,6 +171,7 @@ impl App {
             format: saved.format,
             theme: saved.theme,
             settings_open: false,
+            help_dir: crate::platform::cache_dir(),
             thumbs: HashMap::new(),
             viewer: None,
             idle_zoom: ZoomPan::new(),
@@ -582,6 +585,17 @@ impl App {
         self.save_settings();
     }
 
+    /// Opens the manual in the browser.
+    pub fn help(&mut self, tx: &mut Tx) {
+        let opened = crate::help::write(&self.help_dir, self.theme)
+            .map_err(|e| e.to_string())
+            .and_then(|page| tx.open_path(page).map_err(|e| e.to_string()));
+        if let Err(e) = opened {
+            self.dismiss();
+            self.notice = Some(format!("The help could not be opened: {e}"));
+        }
+    }
+
     fn save_settings(&mut self) {
         let Some(path) = &self.settings else { return };
         let settings = Settings { target: Some(self.target.clone()), format: self.format, theme: self.theme };
@@ -654,7 +668,11 @@ impl App {
     pub fn key(&mut self, event: &KeyEvent, tx: &mut Tx) -> bool {
         let command = |c: char| event.key == Key::Command(c);
         let space = event.key == Key::Text(" ".into());
-        // The dialog has all keys to itself, and closes itself with Escape.
+        if event.key == Key::Function(1) {
+            self.help(tx);
+            return true;
+        }
+        // The dialog has all other keys to itself, and closes itself with Escape.
         if self.settings_open {
             return false;
         }

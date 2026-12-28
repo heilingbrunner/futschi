@@ -44,8 +44,15 @@ fn finish(s: &App, k: &Kit, camera: El) -> El {
         .on_press(|s: &mut App| s.settings_open = true)
         .build(k)
         .key("settings-button");
+    let help = IconButton::new(&super::HELP)
+        .variant(IconButtonVariant::Ghost)
+        .label("Help")
+        .on_press(|s: &mut App, tx: &mut Tx| s.help(tx))
+        .build(k)
+        .key("help-button");
+    let icons = row().gap(4.0).child(gear).child(help);
     if s.shots.is_empty() {
-        return bar.child(gear);
+        return bar.child(icons);
     }
     let current = Filter::ALL.iter().position(|f| *f == s.filter);
     bar = bar.child(
@@ -83,7 +90,7 @@ fn finish(s: &App, k: &Kit, camera: El) -> El {
                     .build(k)
                     .key("select-new"),
             )
-            .child(gear),
+            .child(icons),
     )
 }
 

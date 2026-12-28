@@ -18,6 +18,11 @@ static GEAR: Icon = Icon {
     view: 24.0,
     body: r#"<path d="M10.24 5.64L10.46 3.03L13.54 3.03L13.76 5.64L15.25 6.26L17.25 4.57L19.43 6.75L17.74 8.75L18.36 10.24L20.97 10.46L20.97 13.54L18.36 13.76L17.74 15.25L19.43 17.25L17.25 19.43L15.25 17.74L13.76 18.36L13.54 20.97L10.46 20.97L10.24 18.36L8.75 17.74L6.75 19.43L4.57 17.25L6.26 15.25L5.64 13.76L3.03 13.54L3.03 10.46L5.64 10.24L6.26 8.75L4.57 6.75L6.75 4.57L8.75 6.26Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/><circle cx="12" cy="12" r="2.8" stroke="currentColor" stroke-width="1.6" fill="none"/>"#,
 };
+static HELP: Icon = Icon {
+    name: "futschi-help",
+    view: 24.0,
+    body: r#"<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M9.4 9.6C9.4 8.1 10.5 7.1 12 7.1C13.5 7.1 14.6 8.1 14.6 9.5C14.6 11.4 12 11.6 12 13.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="12" cy="16.7" r="1.05" fill="currentColor"/>"#,
+};
 static CAMERA: Icon = Icon {
     name: "futschi-camera",
     view: 24.0,

@@ -20,6 +20,7 @@ const NOON: i64 = 1_598_270_400;
 struct Window {
     rt: Runtime<App>,
     dir: TempDir,
+    help: TempDir,
     unplugged: Arc<AtomicBool>,
 }
 
@@ -39,7 +40,9 @@ impl Window {
         rt.state.start(Worker::spawn(connector, cache, waker.clone()), waker);
         let dir = TempDir::new();
         rt.state.set_target(dir.to_path_buf());
-        Window { rt, dir, unplugged }
+        let help = TempDir::new();
+        rt.state.help_dir = help.to_path_buf();
+        Window { rt, dir, help, unplugged }
     }
 
     /// Runs the app until `done`, as its window would.
@@ -237,4 +240,31 @@ fn settings_open_apply_and_close() {
     assert!(!w.rt.state.settings_open);
     w.key(Key::Command(','));
     assert!(w.rt.state.settings_open);
+}
+
+#[test]
+fn the_help_opens_from_everywhere() {
+    let mut w = Window::open(card());
+    let page = w.help.join("help.html");
+    let opened = |w: &mut Window| w.rt.take_path_requests().into_iter().map(|r| r.path).collect::<Vec<_>>();
+    w.rt.click("help-button");
+    assert_eq!(opened(&mut w), *std::slice::from_ref(&page));
+    assert!(fs::read_to_string(&page).unwrap().contains("Futschi Help"));
+    w.key(Key::Function(1));
+    assert_eq!(opened(&mut w), *std::slice::from_ref(&page));
+    w.rt.click("settings-button");
+    w.key(Key::Function(1));
+    assert_eq!(opened(&mut w), [page]);
+    // Without a page there is nothing to open, and the app says so.
+    w.rt.state.help_dir = w.dir.join("file");
+    fs::write(w.dir.join("file"), "").unwrap();
+    w.key(Key::Function(1));
+    assert!(opened(&mut w).is_empty() && w.rt.state.notice.is_some());
+}
+
+#[test]
+fn an_empty_card_still_offers_help() {
+    let mut w = Window::open(Vec::new());
+    w.rt.click("help-button");
+    assert_eq!(w.rt.take_path_requests().len(), 1);
 }

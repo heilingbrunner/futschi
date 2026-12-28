@@ -7,6 +7,7 @@ mod cache;
 mod camera;
 mod download;
 mod exif;
+mod help;
 mod model;
 mod platform;
 mod settings;

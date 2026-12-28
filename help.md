@@ -1,0 +1,96 @@
+# Futschi Help
+
+Futschi shows the photos and videos on your Fujifilm camera and downloads the ones you select.
+It never changes or deletes anything on the camera.
+
+## Connecting the camera
+
+1. On the camera, set **CONNECTION SETTING › CONNECTION MODE** to **USB CARD READER**.
+2. Plug the camera into the computer and switch it on.
+3. The dot at the top left turns green once the card has been read.
+
+Just after the camera was switched on, reading a full card can take a minute or two. A card that
+Futschi has seen before appears at once, so you can already look around and select. Downloading
+works as soon as the card has been read.
+
+## Selecting
+
+- **Click** a photo to select it, and again to deselect it.
+- **Shift+click** selects everything between the last photo you clicked and this one.
+- **Select day** selects a whole day.
+- **Select new** selects everything that is not in the target folder yet.
+- The filter at the top shows **All**, only **New**, only **Photos** or only **Videos**.
+
+A photo taken as RAW and JPEG is one tile, marked RAW+JPEG. A green check mark means that it is
+already in the target folder.
+
+## Downloading
+
+1. At the bottom left, choose the folder for your photos.
+2. Choose **RAW + JPEG**, only **JPEG** or only **RAW**. Photos that don't have the chosen format
+   are skipped; videos are always included.
+3. Press **Download**.
+
+Existing files are never overwritten. If another photo has the same name, the new one is saved
+with a number, such as `DSCF1234-1.JPG`. A download that is stopped or fails leaves no unfinished
+file, and what is missing stays selected, so you can press **Download** again.
+
+## Large view
+
+Double-click a photo to see it large. Turn the mouse wheel to zoom and drag to move around.
+Videos can be downloaded but not played here.
+
+## Keyboard
+
+| Key | In the overview | In the large view |
+|---|---|---|
+| Arrow keys | Move between photos | Previous, next photo |
+| Enter | Select or deselect | Select or deselect |
+| Space | Open the large view | Close it |
+| Esc | Clear the selection | Close it |
+| Ctrl+A | Select all | |
+| Ctrl+, | Settings | |
+| F1 | This help | This help |
+
+On a Mac, use Cmd instead of Ctrl.
+
+## Settings
+
+The gear at the top right opens the settings: light or dark appearance, the target folder and
+the files to download. Every change applies at once and is remembered.
+
+## Supported cameras
+
+Futschi has been tested with the **X100V**. These Fujifilm cameras should work too, because the
+camera library it uses (libgphoto2) knows them:
+
+| Series | Models |
+|---|---|
+| X100 | X100F, X100V, X100VI |
+| X-T | X-T1, X-T2, X-T3, X-T4, X-T5, X-T10, X-T20, X-T30 |
+| X-H, X-Pro | X-H1, X-H2, X-H2S, X-Pro2, X-Pro3 |
+| X-E, X-S, X-M, X-A | X-E1, X-E2, X-E3, X-E4, X-E5, X-S10, X-M1, X-M5, X-A2, X-A5 |
+| GFX | GFX 50S, GFX 50R, GFX100, GFX100 II, GFX 100S |
+| X compact | X10, X20, X30, X70, XF1, X-S1 |
+| FinePix A, AV, E | A220, A330, A610, A800, A820, A920, AV-150, E900 |
+| FinePix F | F20, F30, F31fd, F40fd, F50fd, F60fd, F70 EXR, F80EXR, F100fd, F200 EXR |
+| FinePix S, SL, HS | S100fs, S1000fd, S1500, S1800, S2000HD, S2500HD, S2950, S2980, S4200, S4300, S4850, S5700, S5800, S6500fd, S7000, S8600, S9500, SL1000, HS30EXR |
+| FinePix others | H20EXR, JX370, S5 Pro, T200, Z35, Z100fd, Z700EXR |
+
+Models that are not listed may work as well. With some old models, downloads may fail.
+
+## If something doesn't work
+
+**The camera is not found.** Check the connection mode above. The camera only uses a new mode
+after you unplug it and plug it in again. Try another cable or a USB port directly on the computer.
+
+**The camera can't be opened.** Another program may be using it. Close other photo programs, then
+plug the camera in again. On a Mac, these are often Photos or Image Capture.
+
+**Windows doesn't let Futschi use the camera.** Windows' own camera driver keeps other programs
+out. Give the camera the WinUSB driver with [Zadig](https://zadig.akeo.ie). After that, Windows
+itself no longer shows the camera until you remove that driver in the Device Manager.
+
+**The camera refuses to hand over photos.** Switch it off and on again.
+
+**Photos are missing.** HEIF photos (`.HIF`), which newer cameras can take, are not shown yet.

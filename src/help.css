@@ -1,0 +1,9 @@
+body { max-width: 44rem; margin: 3rem auto; padding: 0 1.5rem; font: 1rem/1.6 system-ui, sans-serif;
+  color: light-dark(#1d1d20, #e6e6e9); background: light-dark(#fff, #1c1d20); }
+h1, h2 { line-height: 1.25; }
+h2 { margin-top: 2.5rem; }
+a { color: light-dark(#1f6fd6, #5aa2ff); }
+code { padding: .1em .35em; border-radius: 4px; background: light-dark(#eff0f4, #2b2c31); }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .5rem .75rem .5rem 0; text-align: left; border-bottom: 1px solid light-dark(#dcdde3, #37383e); }
+td:first-child { white-space: nowrap; }
