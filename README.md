@@ -61,6 +61,8 @@ Needs [rustup](https://rustup.rs), clang, pkg-config and libgphoto2 with its hea
 
 ```sh
 cargo run --release                       # the app
+cargo build --profile release-2           # optimization level 2, into target/release-2
+cargo build --profile release-z           # level "z", for size, into target/release-z
 cargo run -- --fake ~/Pictures/some-day   # a folder instead of a camera
 cargo test                                # without a camera
 cargo test real_camera -- --ignored --test-threads=1   # with one
