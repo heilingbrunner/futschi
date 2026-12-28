@@ -11,6 +11,8 @@ use crate::settings::Theme;
 const ENGLISH: &str = include_str!("../help.en.md");
 const GERMAN: &str = include_str!("../help.de.md");
 const STYLE: &str = include_str!("help.css");
+/// From Cargo.toml.
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Writes the page to `dir` and returns where it is.
 pub fn write(dir: &Path, theme: Theme, lang: Lang) -> io::Result<PathBuf> {
@@ -28,6 +30,8 @@ fn page(theme: Theme, lang: Lang) -> String {
     };
     let mut body = String::new();
     html::push_html(&mut body, Parser::new_ext(lang.pick(ENGLISH, GERMAN), Options::ENABLE_TABLES));
+    // Below the title, in both languages.
+    let body = body.replacen("</h1>", &format!("</h1>\n<p class=\"version\">Version {VERSION}</p>"), 1);
     let (tag, title) = lang.pick(("en", "Futschi Help"), ("de", "Futschi-Hilfe"));
     format!(
         "<!DOCTYPE html>\n<html lang=\"{tag}\">\n<head>\n<meta charset=\"utf-8\">\n\
@@ -48,6 +52,7 @@ mod tests {
         let dark = page(Theme::Dark);
         assert!(dark.contains("<h1>Futschi Help</h1>") && dark.contains("<table>"));
         assert!(dark.contains("color-scheme: dark;"));
+        assert!(dark.contains(&format!("</h1>\n<p class=\"version\">Version {VERSION}</p>")));
         assert!(page(Theme::System).contains("color-scheme: light dark;"));
     }
 
@@ -63,6 +68,7 @@ mod tests {
         assert_eq!(models(ENGLISH), models(GERMAN));
         assert_eq!(models(ENGLISH), models(include_str!("../README.md")));
         assert_eq!(headings(ENGLISH), headings(GERMAN));
-        assert!(page(Theme::System, Lang::De).contains("<html lang=\"de\">"));
+        let german = page(Theme::System, Lang::De);
+        assert!(german.contains("<html lang=\"de\">") && german.contains(&format!("Version {VERSION}")));
     }
 }
