@@ -1,0 +1,240 @@
+//! The whole app without a window: a fake camera, real threads, clicks and keys.
+
+use std::fs;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+
+use rune::{Env, Key, KeyEvent, Mods, Runtime, Waker};
+
+use crate::cache::ThumbCache;
+use crate::camera::fake::{FakeCamera, FakeConnector, TempDir};
+use crate::camera::worker::{End, Worker};
+use crate::model::{RemoteFile, file};
+use crate::settings::Theme;
+use crate::state::{App, Link, Transfer};
+
+const DAY: i64 = 86_400;
+const NOON: i64 = 1_598_270_400;
+
+struct Window {
+    rt: Runtime<App>,
+    dir: TempDir,
+    unplugged: Arc<AtomicBool>,
+}
+
+impl Window {
+    fn open(files: Vec<RemoteFile>) -> Window {
+        let mut window = Window::start(FakeCamera::with(files), ThumbCache::new(None));
+        window.until("the list", |s| s.link == Link::Ready);
+        window
+    }
+
+    fn start(camera: FakeCamera, cache: ThumbCache) -> Window {
+        let mut rt = crate::app(|| App::new(None), |_, _| {}, Theme::System)
+            .headless_runtime((1280.0, 840.0), Env::new(true, 1.0));
+        let unplugged = camera.unplugged.clone();
+        let waker: Waker = Arc::new(|| {});
+        let connector = move || Box::new(FakeConnector(camera)) as Box<dyn crate::camera::Connector>;
+        rt.state.start(Worker::spawn(connector, cache, waker.clone()), waker);
+        let dir = TempDir::new();
+        rt.state.set_target(dir.to_path_buf());
+        Window { rt, dir, unplugged }
+    }
+
+    /// Runs the app until `done`, as its window would.
+    fn until(&mut self, what: &str, done: impl Fn(&App) -> bool) {
+        let start = Instant::now();
+        while !done(&self.rt.state) {
+            assert!(start.elapsed() < Duration::from_secs(10), "waited too long for {what}");
+            self.rt.update(|s, _| {
+                s.poll();
+            });
+            self.rt.frame(1.0 / 60.0);
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        self.rt.frame(1.0 / 60.0);
+    }
+
+    fn key(&mut self, key: Key) {
+        self.rt.key(KeyEvent { key, mods: Mods::default() });
+        self.rt.frame(1.0 / 60.0);
+    }
+
+    fn saved(&self) -> Vec<String> {
+        let mut names: Vec<_> =
+            fs::read_dir(&*self.dir).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+        names.sort();
+        names
+    }
+
+    fn selected(&self) -> Vec<&str> {
+        let s = &self.rt.state;
+        s.shots.iter().filter(|shot| s.selected.contains(&shot.key)).map(|shot| shot.name.as_str()).collect()
+    }
+
+    /// The photos that can be seen: in the window and not covered by the day pinned to the top.
+    fn on_screen(&self) -> Vec<usize> {
+        let elements = self.rt.elements();
+        let s = &self.rt.state;
+        let covered = elements.iter().find(|e| e.key.as_deref() == Some("scroll")).unwrap().rect[1] + 44.0;
+        let seen = |key: &str| {
+            let tile = elements.iter().find(|e| e.key.as_deref() == Some(key));
+            tile.is_some_and(|e| e.visible[3] > 0.0 && e.visible[1] + e.visible[3] > covered)
+        };
+        s.shown().filter(|&i| seen(&s.shots[i].key)).collect()
+    }
+}
+
+impl Drop for Window {
+    fn drop(&mut self) {
+        self.rt.state.stop();
+    }
+}
+
+fn card() -> Vec<RemoteFile> {
+    vec![
+        file("/1", "A.JPG", 1000, NOON),
+        file("/1", "A.RAF", 5000, NOON),
+        file("/1", "B.JPG", 1100, NOON + 60),
+        file("/1", "C.JPG", 1200, NOON + DAY),
+        file("/1", "D.MOV", 9900, NOON + DAY + 60),
+    ]
+}
+
+#[test]
+fn click_and_download() {
+    let mut w = Window::open(card());
+    w.rt.click(":1:A");
+    w.rt.click(":1:D.video");
+    assert_eq!(w.selected(), ["D", "A"]);
+    w.rt.click("download");
+    w.until("the download", |s| matches!(s.transfer, Transfer::Finished(..)));
+    assert!(matches!(&w.rt.state.transfer, Transfer::Finished(p, End::Complete) if p.saved == 3));
+    assert_eq!(w.saved(), ["A.JPG", "A.RAF", "D.MOV"]);
+    assert_eq!(w.rt.state.downloaded.len(), 2);
+    w.rt.click("dismiss");
+    assert!(matches!(w.rt.state.transfer, Transfer::Idle));
+}
+
+#[test]
+fn keys_select_and_open() {
+    let mut w = Window::open(card());
+    w.key(Key::Command('a'));
+    assert_eq!(w.selected(), ["D", "C", "B", "A"]);
+    w.key(Key::Escape);
+    assert!(w.selected().is_empty());
+    w.key(Key::Right);
+    w.key(Key::Right);
+    w.key(Key::Enter);
+    assert_eq!(w.selected(), ["C"]);
+    w.key(Key::Text(" ".into()));
+    assert_eq!(w.rt.state.viewed().unwrap().name, "C");
+    w.key(Key::Right);
+    assert_eq!(w.rt.state.viewed().unwrap().name, "B");
+    w.key(Key::Escape);
+    assert!(w.rt.state.viewer.is_none());
+    assert_eq!(w.selected(), ["C"]);
+}
+
+/// After a click on a button the arrow keys still belong to the photos.
+#[test]
+fn a_click_leaves_the_keys_alone() {
+    let mut w = Window::open(card());
+    w.rt.click(":1:C");
+    w.rt.click("download");
+    w.until("the download", |s| matches!(s.transfer, Transfer::Finished(..)));
+    w.rt.click("dismiss");
+    w.key(Key::Text(" ".into()));
+    assert_eq!(w.rt.state.viewed().unwrap().name, "C");
+}
+
+#[test]
+fn the_camera_loads_what_is_on_screen_first() {
+    // Uneven days, so a row index can't pass for an item index.
+    let files = (0..400).map(|i| file("/1", &format!("P{i:04}.JPG"), 10, NOON - (i / 17) * DAY - i % 17)).collect();
+    let mut w = Window::open(files);
+    let check = |w: &Window| {
+        let (seen, asked) = (w.on_screen(), w.rt.state.on_screen());
+        assert!(seen.len() > 5);
+        assert_eq!(asked, seen);
+    };
+    check(&w);
+    for _ in 0..12 {
+        w.rt.wheel(600.0, 400.0, -437.0);
+        w.rt.settle_all();
+        w.rt.frame(1.0 / 60.0);
+        w.rt.frame(1.0 / 60.0);
+        check(&w);
+    }
+    assert!(w.on_screen()[0] > 50);
+}
+
+#[test]
+fn unplugging_keeps_the_selection_and_replugging_goes_on() {
+    let mut w = Window::open(card());
+    w.key(Key::Command('a'));
+    w.unplugged.store(true, Ordering::Relaxed);
+    w.rt.click("download");
+    w.until("the end", |s| matches!(s.transfer, Transfer::Finished(_, End::Lost)) && s.link == Link::Lost);
+    assert!(w.saved().is_empty());
+    assert_eq!(w.selected().len(), 4);
+    w.unplugged.store(false, Ordering::Relaxed);
+    w.until("the camera", |s| s.link == Link::Ready);
+    w.rt.click("dismiss");
+    w.rt.click("download");
+    w.until("the download", |s| matches!(s.transfer, Transfer::Finished(_, End::Complete)));
+    assert_eq!(w.saved(), ["A.JPG", "A.RAF", "B.JPG", "C.JPG", "D.MOV"]);
+}
+
+#[test]
+fn a_known_card_can_be_browsed_while_it_is_read() {
+    let kept = TempDir::new();
+    let cache = ThumbCache::new(Some(kept.join("thumbs")));
+    cache.put_listing("Fujifilm X100V (simulated)", &card());
+    let jpeg = include_bytes!("camera/pixel.jpg").to_vec();
+    cache.put(&card()[3], &crate::thumb::RawThumb { jpeg, orientation: 1 });
+    // B was replaced by another photo of the same name.
+    let mut now = card();
+    now[2].size = 1101;
+    let camera = FakeCamera::with(now);
+    let stuck = camera.stuck.clone();
+    stuck.store(true, Ordering::Relaxed);
+
+    let mut w = Window::start(camera, cache);
+    w.until("the thumbnail", |s| s.thumbs.values().any(|t| t.pixels.is_some()));
+    assert_eq!(w.rt.state.link, Link::Reading);
+    assert_eq!(w.on_screen().len(), 4);
+    w.rt.click(":1:B");
+    w.rt.click(":1:C");
+    assert!(!w.rt.state.can_download());
+    stuck.store(false, Ordering::Relaxed);
+    w.until("the list", |s| s.link == Link::Ready);
+    assert_eq!(w.selected(), ["C"]);
+    w.rt.click("download");
+    w.until("the download", |s| matches!(s.transfer, Transfer::Finished(..)));
+    assert_eq!(w.saved(), ["C.JPG"]);
+}
+
+#[test]
+fn settings_open_apply_and_close() {
+    let mut w = Window::open(card());
+    w.rt.click("settings-button");
+    assert!(w.rt.state.settings_open);
+    let pick = |w: &mut Window, name: &str| {
+        let e = w.rt.elements().into_iter().find(|e| e.accessible_name.as_deref() == Some(name) && e.role != "text");
+        let path = e.unwrap_or_else(|| panic!("no {name}")).path;
+        w.rt.click(&path);
+    };
+    pick(&mut w, "Dark");
+    assert_eq!(w.rt.state.theme, Theme::Dark);
+    pick(&mut w, "Light");
+    assert_eq!(w.rt.state.theme, Theme::Light);
+    // Keys don't reach the photos behind it, and Escape closes only the dialog.
+    w.key(Key::Command('a'));
+    assert!(w.selected().is_empty());
+    w.key(Key::Escape);
+    assert!(!w.rt.state.settings_open);
+    w.key(Key::Command(','));
+    assert!(w.rt.state.settings_open);
+}

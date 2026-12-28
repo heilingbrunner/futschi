@@ -1,0 +1,119 @@
+mod download_bar;
+mod grid;
+mod settings;
+mod toolbar;
+mod viewer;
+
+use std::cell::OnceCell;
+
+use rune::{Cx, El, Icon, col, icon, text};
+use rune_kit::{Button, ButtonVariant, Callout, Kit, Spinner, glyphs};
+
+use crate::state::{App, Link};
+
+pub static PLAY: Icon =
+    Icon { name: "futschi-play", view: 16.0, body: r#"<path d="M5 3.5V12.5L12.5 8Z" fill="currentColor"/>"# };
+static GEAR: Icon = Icon {
+    name: "futschi-gear",
+    view: 24.0,
+    body: r#"<path d="M10.24 5.64L10.46 3.03L13.54 3.03L13.76 5.64L15.25 6.26L17.25 4.57L19.43 6.75L17.74 8.75L18.36 10.24L20.97 10.46L20.97 13.54L18.36 13.76L17.74 15.25L19.43 17.25L17.25 19.43L15.25 17.74L13.76 18.36L13.54 20.97L10.46 20.97L10.24 18.36L8.75 17.74L6.75 19.43L4.57 17.25L6.26 15.25L5.64 13.76L3.03 13.54L3.03 10.46L5.64 10.24L6.26 8.75L4.57 6.75L6.75 4.57L8.75 6.26Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/><circle cx="12" cy="12" r="2.8" stroke="currentColor" stroke-width="1.6" fill="none"/>"#,
+};
+static CAMERA: Icon = Icon {
+    name: "futschi-camera",
+    view: 24.0,
+    body: r#"<path d="M4 8H7.5L9 5.5H15L16.5 8H20V18.5H4Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none"/><circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.3" fill="none"/>"#,
+};
+
+/// The theme tokens, built once per scheme.
+fn kit(dark: bool) -> &'static Kit {
+    thread_local!(static KITS: [OnceCell<&'static Kit>; 2] = const { [OnceCell::new(), OnceCell::new()] });
+    KITS.with(|kits| *kits[dark as usize].get_or_init(|| Box::leak(Box::new(Kit::neutral(dark)))))
+}
+
+pub fn view(s: &App, cx: &mut Cx<App>) -> El {
+    // Clicking a button must not take the arrow keys and Space away from the photos.
+    cx.keyboard_focus_only();
+    let k = kit(s.theme.is_dark(cx.system_dark()));
+    let size = cx.window_size();
+    let body = match &s.link {
+        _ if !s.shots.is_empty() => grid::view(s, k, size.0),
+        Link::Ready => message(k, "No photos on the card", "Take some pictures, then plug the camera in again."),
+        Link::Reading => waiting(
+            k,
+            &format!("Reading {}", s.model),
+            "Just after the camera was switched on, a full card can take a minute or two.",
+        ),
+        Link::Trouble(e) => message(k, "The camera can't be opened", &trouble(e)),
+        Link::Searching | Link::Lost => message(
+            k,
+            "Connect your camera",
+            "Plug it in by USB and switch it on. If nothing happens, set\n\
+             CONNECTION SETTING › CONNECTION MODE to USB CARD READER\n\
+             and plug it in again.",
+        ),
+    };
+    let mut page = col().w_full().h_full().fill(k.c.bg_base).child(toolbar::view(s, k));
+    if let Some(banner) = banner(s, k) {
+        page = page.child(banner);
+    }
+    page = page.child(body).child(download_bar::view(s, k));
+    if s.viewer.is_some() {
+        page = page.child(viewer::view(s, size));
+    }
+    let mut layer = Vec::new();
+    settings::dialog(s, k, &mut layer);
+    page.children(layer)
+}
+
+fn trouble(error: &str) -> String {
+    format!("{error}\nClose other programs that may be using it, or plug it in again.")
+}
+
+fn banner(s: &App, k: &Kit) -> Option<El> {
+    if s.shots.is_empty() {
+        return None;
+    }
+    let callout = match &s.link {
+        Link::Lost => Callout::warning()
+            .title("Camera disconnected")
+            .description("Your selection is kept. Plug the camera in again to go on."),
+        Link::Trouble(e) => Callout::danger().title("The camera can't be opened").description(trouble(e)),
+        _ => return None,
+    };
+    Some(col().key("banner").w_full().px(16.0).pb(10.0).child(callout.build(k)))
+}
+
+fn message(k: &Kit, title: &str, detail: &str) -> El {
+    let mut lines = col().items_center().gap(3.0);
+    for line in detail.lines() {
+        lines = lines.child(text(line).font(k.ty.body).color(k.c.text_muted));
+    }
+    centred("message")
+        .child(icon(&CAMERA, 56.0).color(k.c.icon_faint))
+        .child(text(title).font(rune::tok::type_::TITLE).color(k.c.text_base))
+        .child(lines)
+}
+
+fn waiting(k: &Kit, title: &str, detail: &str) -> El {
+    centred("waiting")
+        .child(Spinner::new().size(28.0).build(k))
+        .child(text(title).font(k.ty.body_medium).color(k.c.text_base))
+        .child(text(detail).font(k.ty.body).color(k.c.text_muted))
+}
+
+fn centred(key: &str) -> El {
+    col().key(key).w_full().grow(1.0).min_h(0.0).center().gap(14.0)
+}
+
+fn nothing_matches(k: &Kit) -> El {
+    use crate::state::Filter;
+    centred("nothing")
+        .child(icon(&glyphs::CIRCLE_CHECK, 40.0).color(k.c.icon_faint))
+        .child(text("Nothing to show with this filter").font(k.ty.body_medium).color(k.c.text_muted))
+        .child(
+            Button::new("Show all")
+                .variant(ButtonVariant::Neutral)
+                .on_press(|s: &mut App| s.set_filter(Filter::All))
+                .build(k),
+        )
+}

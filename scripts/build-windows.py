@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Builds futschi for Windows on Linux and packs it with everything it needs.
+
+Needs clang, lld, llvm and pkg-config. libgphoto2 comes ready-made from MSYS2
+(its CLANG64 packages) into target/msys2; the result is target/dist/futschi-windows-x86_64.zip.
+"""
+
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import tarfile
+import tempfile
+import urllib.request
+import zipfile
+from pathlib import Path
+
+REPO = "https://mirror.msys2.org/mingw/clang64/"
+PREFIX = "mingw-w64-clang-x86_64-"
+TARGET = "x86_64-pc-windows-gnullvm"
+# libgphoto2, and what linking for Windows takes.
+WANTED = [PREFIX + p for p in ("libgphoto2", "crt", "headers", "compiler-rt", "libunwind", "winpthreads")]
+# Drivers to ship: PTP, which practically every camera speaks, over libusb.
+DRIVERS = ["lib/libgphoto2/*/ptp2.dll", "lib/libgphoto2_port/*/usb1.dll"]
+
+ROOT = Path(__file__).resolve().parent.parent
+MSYS = ROOT / "target" / "msys2"
+SYSROOT = MSYS / "clang64"
+DIST = ROOT / "target" / "dist"
+
+
+def fetch(name):
+    with urllib.request.urlopen(REPO + name, timeout=120) as answer:
+        return answer.read()
+
+
+def extract(archive: Path, to: Path):
+    # tar knows zstd on every current distribution; Python only since 3.14.
+    subprocess.run(["tar", "-xf", archive, "-C", to], check=True)
+
+
+def packages():
+    """Every package's fields, by name and by what it provides."""
+    found, provided = {}, {}
+    with tempfile.TemporaryDirectory() as temp:
+        db = Path(temp) / "clang64.db"
+        db.write_bytes(fetch("clang64.db"))
+        with tarfile.open(db) as tar:
+            for member in tar:
+                if not member.name.endswith("/desc"):
+                    continue
+                fields = {}
+                for block in tar.extractfile(member).read().decode().split("\n\n"):
+                    key, _, value = block.strip().partition("\n")
+                    fields[key.strip("%")] = value.splitlines()
+                found[fields["NAME"][0]] = fields
+                for name in fields.get("PROVIDES", []):
+                    provided.setdefault(re.split("[<>=]", name)[0], fields)
+    return found, provided
+
+
+def install():
+    """Unpacks the wanted packages and what they depend on."""
+    found, provided = packages()
+    todo, chosen = list(WANTED), {}
+    while todo:
+        name = re.split("[<>=]", todo.pop())[0]
+        fields = found.get(name) or provided[name]
+        if fields["NAME"][0] not in chosen:
+            chosen[fields["NAME"][0]] = fields
+            todo += fields.get("DEPENDS", [])
+    stamp, versions = MSYS / "installed", "\n".join(sorted(f["FILENAME"][0] for f in chosen.values()))
+    if stamp.exists() and stamp.read_text() == versions:
+        return
+    shutil.rmtree(MSYS, ignore_errors=True)
+    MSYS.mkdir(parents=True)
+    for fields in chosen.values():
+        name = fields["FILENAME"][0]
+        print("  fetching", name)
+        data = fetch(name)
+        if hashlib.sha256(data).hexdigest() != fields["SHA256SUM"][0]:
+            raise SystemExit(f"{name} is damaged: its checksum is wrong")
+        archive = MSYS / name
+        archive.write_bytes(data)
+        extract(archive, MSYS)
+        archive.unlink()
+    stamp.write_text(versions)
+
+
+def build():
+    linker = MSYS / "clang"
+    [resources] = SYSROOT.glob("lib/clang/*")
+    flags = f'--target=x86_64-w64-mingw32 --sysroot="{SYSROOT}" -L"{SYSROOT}/lib" -B"{SYSROOT}/lib"'
+    flags += f' -fuse-ld=lld -rtlib=compiler-rt -resource-dir="{resources}" -Wno-unused-command-line-argument'
+    linker.write_text(f'#!/bin/sh\nexec clang {flags} "$@"\n')
+    linker.chmod(0o755)
+    suffix = TARGET.replace("-", "_")
+    env = os.environ | {
+        f"CARGO_TARGET_{suffix.upper()}_LINKER": str(linker),
+        f"CARGO_TARGET_{suffix.upper()}_RUSTFLAGS": f"-Cdlltool={shutil.which('llvm-dlltool')}",
+        f"PKG_CONFIG_ALLOW_CROSS_{suffix}": "1",
+        f"PKG_CONFIG_LIBDIR_{suffix}": str(SYSROOT / "lib/pkgconfig"),
+        f"PKG_CONFIG_SYSROOT_DIR_{suffix}": str(MSYS),
+        f"BINDGEN_EXTRA_CLANG_ARGS_{suffix}": f"--target=x86_64-w64-mingw32 --sysroot={SYSROOT} -I{SYSROOT}/include",
+    }
+    subprocess.run(["cargo", "build", "--release", "--locked", "--target", TARGET], cwd=ROOT, env=env, check=True)
+
+
+def imports(file):
+    out = subprocess.run(["llvm-objdump", "-p", file], check=True, capture_output=True, text=True).stdout
+    return re.findall(r"DLL Name: (\S+)", out)
+
+
+def pack():
+    name = "futschi-windows-x86_64"
+    out = DIST / name
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    todo = [shutil.copy2(ROOT / "target" / TARGET / "release/futschi.exe", out)]
+    for pattern in DRIVERS:
+        [driver] = SYSROOT.glob(pattern)
+        to = out / driver.relative_to(SYSROOT)
+        to.parent.mkdir(parents=True)
+        todo.append(shutil.copy2(driver, to))
+    # Every DLL that isn't Windows' own goes next to the program.
+    while todo:
+        for dll in imports(todo.pop()):
+            source = SYSROOT / "bin" / dll
+            if source.exists() and not (out / dll).exists():
+                todo.append(shutil.copy2(source, out))
+    shutil.copytree(SYSROOT / "share/licenses", out / "licenses")
+    shutil.copy2(ROOT / "README.md", out)
+    archive = DIST / f"{name}.zip"
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+        for file in sorted(out.rglob("*")):
+            z.write(file, file.relative_to(DIST))
+    print(archive, f"{archive.stat().st_size / 1e6:.0f} MB")
+
+
+if __name__ == "__main__":
+    install()
+    build()
+    pack()

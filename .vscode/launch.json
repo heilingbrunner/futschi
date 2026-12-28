@@ -1,0 +1,49 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug with the camera",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["build", "--bin=futschi"],
+        "filter": { "name": "futschi", "kind": "bin" }
+      },
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Debug with a folder as the camera",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["build", "--bin=futschi"],
+        "filter": { "name": "futschi", "kind": "bin" }
+      },
+      "args": ["--fake", "${input:photos}"],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Debug the tests",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["test", "--no-run", "--bin=futschi"],
+        "filter": { "name": "futschi", "kind": "bin" }
+      },
+      "args": ["${input:test}"],
+      "cwd": "${workspaceFolder}"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "photos",
+      "type": "promptString",
+      "description": "Folder with photos to show as if they were on a camera (full path; it is only read)"
+    },
+    {
+      "id": "test",
+      "type": "promptString",
+      "description": "Part of a test's name; empty runs all of them"
+    }
+  ]
+}

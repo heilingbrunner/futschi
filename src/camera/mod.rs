@@ -1,0 +1,65 @@
+//! Talking to a camera. PTP does one thing at a time, so [`worker`] owns the connection on its
+//! own thread; everything else sends it commands and reads its events.
+
+pub mod fake;
+pub mod gphoto;
+pub mod shelf;
+pub mod worker;
+
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use crate::model::RemoteFile;
+use crate::thumb::RawThumb;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CamError {
+    /// The camera is gone or stopped answering; reconnecting is the only way on.
+    Disconnected,
+    Cancelled,
+    Other(String),
+}
+
+impl std::fmt::Display for CamError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            CamError::Disconnected => f.write_str("the camera was disconnected"),
+            CamError::Cancelled => f.write_str("cancelled"),
+            CamError::Other(e) => f.write_str(e),
+        }
+    }
+}
+
+/// How a running transfer is watched and stopped.
+pub struct Control<'a> {
+    pub cancel: &'a AtomicBool,
+    /// Called now and then with the bytes written so far.
+    pub progress: &'a mut dyn FnMut(u64),
+}
+
+impl Control<'_> {
+    pub fn cancelled(&self) -> bool {
+        self.cancel.load(Ordering::Relaxed)
+    }
+}
+
+/// An open camera. Read-only by design: there is no way to delete or upload through it.
+pub trait Backend {
+    fn model(&self) -> String;
+    /// The folders and the names of the files in `folder`. The first time after an X100V was
+    /// switched on this takes about 30 ms for each file; later it is quick.
+    fn folder(&mut self, folder: &str) -> Result<(Vec<String>, Vec<String>), CamError>;
+    fn info(&mut self, folder: &str, name: &str) -> Result<RemoteFile, CamError>;
+    /// `None` when the camera has no thumbnail for this file, as for videos.
+    fn thumbnail(&mut self, file: &RemoteFile) -> Result<Option<RawThumb>, CamError>;
+    fn read(&mut self, file: &RemoteFile) -> Result<Vec<u8>, CamError>;
+    /// Writes `file` to `to`, which must not exist yet.
+    fn download(&mut self, file: &RemoteFile, to: &Path, control: &mut Control<'_>) -> Result<(), CamError>;
+    /// Whether the camera is still plugged in.
+    fn present(&self) -> bool;
+}
+
+pub trait Connector {
+    /// `None` while there is no camera.
+    fn connect(&mut self) -> Result<Option<Box<dyn Backend>>, CamError>;
+}
