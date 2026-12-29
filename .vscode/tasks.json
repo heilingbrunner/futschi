@@ -10,14 +10,22 @@
       "problemMatcher": "$rustc"
     },
     {
-      "label": "Build release (Linux)",
+      "label": "Build release (Linux) - linux env",
       "type": "process",
       "command": "${workspaceFolder}/scripts/build-linux.py",
       "group": "build",
       "problemMatcher": "$rustc"
     },
     {
-      "label": "Build release (Linux, level 2)",
+      "label": "Build release (Linux) - windows env",
+      "type": "process",
+      "command": "wsl.exe",
+      "args": ["--exec", "python3", "scripts/build-linux.py"],
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "Build release (Linux, level 2) - linux env",
       "type": "process",
       "command": "${workspaceFolder}/scripts/build-linux.py",
       "args": ["--profile", "release-2"],
@@ -25,7 +33,15 @@
       "problemMatcher": "$rustc"
     },
     {
-      "label": "Build release (Linux, level z)",
+      "label": "Build release (Linux, level 2) - windows env",
+      "type": "process",
+      "command": "wsl.exe",
+      "args": ["--exec", "python3", "scripts/build-linux.py", "--profile", "release-2"],
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "Build release (Linux, level z) - linux env",
       "type": "process",
       "command": "${workspaceFolder}/scripts/build-linux.py",
       "args": ["--profile", "release-z"],
@@ -33,14 +49,30 @@
       "problemMatcher": "$rustc"
     },
     {
-      "label": "Build release (macOS)",
+      "label": "Build release (Linux, level z) - windows env",
+      "type": "process",
+      "command": "wsl.exe",
+      "args": ["--exec", "python3", "scripts/build-linux.py", "--profile", "release-z"],
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "Build release (macOS) - linux env",
       "type": "process",
       "command": "${workspaceFolder}/scripts/build-macos.py",
       "group": "build",
       "problemMatcher": "$rustc"
     },
     {
-      "label": "Build release (macOS, level 2)",
+      "label": "Build release (macOS) - windows env",
+      "type": "process",
+      "command": "wsl.exe",
+      "args": ["--exec", "python3", "scripts/build-macos.py"],
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "Build release (macOS, level 2) - linux env",
       "type": "process",
       "command": "${workspaceFolder}/scripts/build-macos.py",
       "args": ["--profile", "release-2"],
@@ -48,7 +80,15 @@
       "problemMatcher": "$rustc"
     },
     {
-      "label": "Build release (macOS, level z)",
+      "label": "Build release (macOS, level 2) - windows env",
+      "type": "process",
+      "command": "wsl.exe",
+      "args": ["--exec", "python3", "scripts/build-macos.py", "--profile", "release-2"],
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "Build release (macOS, level z) - linux env",
       "type": "process",
       "command": "${workspaceFolder}/scripts/build-macos.py",
       "args": ["--profile", "release-z"],
@@ -56,14 +96,30 @@
       "problemMatcher": "$rustc"
     },
     {
-      "label": "Build release (Windows)",
+      "label": "Build release (macOS, level z) - windows env",
+      "type": "process",
+      "command": "wsl.exe",
+      "args": ["--exec", "python3", "scripts/build-macos.py", "--profile", "release-z"],
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "Build release (Windows) - linux env",
       "type": "process",
       "command": "${workspaceFolder}/scripts/build-windows.py",
       "group": "build",
       "problemMatcher": "$rustc"
     },
     {
-      "label": "Build release (Windows, level 2)",
+      "label": "Build release (Windows) - windows env",
+      "type": "process",
+      "command": "wsl.exe",
+      "args": ["--exec", "python3", "scripts/build-windows.py"],
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "Build release (Windows, level 2) - linux env",
       "type": "process",
       "command": "${workspaceFolder}/scripts/build-windows.py",
       "args": ["--profile", "release-2"],
@@ -71,10 +127,26 @@
       "problemMatcher": "$rustc"
     },
     {
-      "label": "Build release (Windows, level z)",
+      "label": "Build release (Windows, level 2) - windows env",
+      "type": "process",
+      "command": "wsl.exe",
+      "args": ["--exec", "python3", "scripts/build-windows.py", "--profile", "release-2"],
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "Build release (Windows, level z) - linux env",
       "type": "process",
       "command": "${workspaceFolder}/scripts/build-windows.py",
       "args": ["--profile", "release-z"],
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "Build release (Windows, level z) - windows env",
+      "type": "process",
+      "command": "wsl.exe",
+      "args": ["--exec", "python3", "scripts/build-windows.py", "--profile", "release-z"],
       "group": "build",
       "problemMatcher": "$rustc"
     },
@@ -119,6 +191,13 @@
       "command": "cargo",
       "args": ["run", "--release", "--target", "x86_64-unknown-linux-gnu"],
       "problemMatcher": "$rustc"
+    },
+    {
+      "label": "Run release (Windows)",
+      "type": "process",
+      "command": "${workspaceFolder}/target/dist/futschi-windows-x86_64/futschi.exe",
+      "dependsOn": "Build release (Windows) - windows env",
+      "problemMatcher": []
     },
     {
       "label": "Test",
