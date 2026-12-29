@@ -8,17 +8,26 @@ or with another --profile, such as release-z, futschi-windows-x86_64-z.zip.
 
 import argparse
 import hashlib
+import http.client
 import os
 import re
 import shutil
 import subprocess
 import tarfile
 import tempfile
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
 
-REPO = "https://mirror.msys2.org/mingw/clang64/"
+# Tried one after the other: the first picks a mirror each time, the last is MSYS2's own server.
+SERVERS = [
+    "https://mirror.msys2.org/mingw/clang64/",
+    "https://mirror.msys2.org/mingw/clang64/",
+    "https://repo.msys2.org/mingw/clang64/",
+]
+# Seconds without any data, and for a whole file, before the next server gets its turn.
+SILENCE, PATIENCE = 20, 60
 PREFIX = "mingw-w64-clang-x86_64-"
 TARGET = "x86_64-pc-windows-gnullvm"
 # libgphoto2, and what linking for Windows takes.
@@ -41,8 +50,25 @@ def profile():
 
 
 def fetch(name):
-    with urllib.request.urlopen(REPO + name, timeout=120) as answer:
-        return answer.read()
+    """Downloads a file, from the next server if one drops the connection or is too slow."""
+    for server in SERVERS:
+        last = server == SERVERS[-1]
+        data, start = bytearray(), time.monotonic()
+        try:
+            with urllib.request.urlopen(server + name, timeout=SILENCE) as answer:
+                size = answer.length
+                while part := answer.read1(1 << 16):
+                    data += part
+                    # The last one may take its time, for slow connections.
+                    if not last and time.monotonic() - start > PATIENCE:
+                        raise TimeoutError("too slow")
+            if size not in (None, len(data)):
+                raise ConnectionError("the connection was closed too early")
+            return bytes(data)
+        except (OSError, http.client.HTTPException) as error:
+            if last:
+                raise SystemExit(f"{name} can't be downloaded: {error}")
+            print(f"  trying {name} again: {error}")
 
 
 def extract(archive: Path, to: Path):
