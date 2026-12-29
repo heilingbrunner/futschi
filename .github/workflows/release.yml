@@ -1,28 +1,65 @@
-# Builds futschi for Linux, Windows and macOS. A tag such as v0.1.0 also makes a release of it;
-# started by hand, the files are only attached to the run.
+# Builds futschi and prepares a draft release, which only becomes public once it is published by hand.
+# Started by a tag such as v0.1.0, or with "Run workflow", which makes the tag itself.
 name: Release
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      release:
+        description: Make a draft release (otherwise only build, and attach the files to the run)
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 jobs:
+  # Quick, so that a wrong version doesn't only show after all the building.
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          tag=v$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            if [ "$GITHUB_REF_NAME" != "$tag" ]; then
+              echo "::error::The tag is $GITHUB_REF_NAME, but the version in Cargo.toml makes it $tag"
+              exit 1
+            fi
+          elif [ "$RELEASE" = true ]; then
+            if [ "$GITHUB_REF" != refs/heads/master ]; then
+              echo "::error::Releases are only made from master, not from $GITHUB_REF_NAME"
+              exit 1
+            fi
+            existing=$(git ls-remote --tags origin "refs/tags/$tag")
+            if [ -n "$existing" ]; then
+              echo "::error::There is a tag $tag already. Raise the version in Cargo.toml, or delete the tag and its draft"
+              exit 1
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  checks:
+    needs: version
+    uses: ./.github/workflows/checks.yml
+
   linux:
+    needs: version
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libgphoto2-dev libclang-dev pkg-config libxkbcommon-dev libwayland-dev
+          sudo apt-get install -y --no-install-recommends libclang-dev pkg-config libxkbcommon-dev libwayland-dev
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt --check
-      - run: cargo clippy --all-targets --locked -- -D warnings
-      - run: cargo test --locked
       - run: scripts/build-linux.py
       - uses: actions/upload-artifact@v7
         with:
@@ -32,6 +69,7 @@ jobs:
 
   # Cross-compiled, because libgphoto2 can't be built with Microsoft's compiler.
   windows:
+    needs: version
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -48,7 +86,10 @@ jobs:
           if-no-files-found: error
 
   # Cross-compiled as well, so that the app brings libgphoto2 along; tested on real Macs below.
+  # Not in the releases until it starts on a Mac, so neither of the two holds up a release.
   macos:
+    needs: version
+    continue-on-error: true
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -65,7 +106,10 @@ jobs:
           if-no-files-found: error
 
   macos-test:
+    needs: version
+    continue-on-error: true
     strategy:
+      fail-fast: false
       matrix:
         runner: [macos-15, macos-15-intel]
     runs-on: ${{ matrix.runner }}
@@ -77,18 +121,52 @@ jobs:
       - run: cargo test --locked
 
   publish:
-    if: github.ref_type == 'tag'
-    needs: [linux, windows, macos, macos-test]
+    if: github.event_name == 'push' || inputs.release
+    needs: [version, checks, linux, windows]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.version.outputs.tag }}
     steps:
+      # With the whole history, for the list of changes.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v8
         with:
+          name: futschi-linux-x86_64
           path: files
-          merge-multiple: true
-      - run: gh release create "$TAG" files/* --repo "$REPO" --title "Futschi $TAG" --generate-notes
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: futschi-windows-x86_64
+          path: files
+      - name: Write the release notes
+        run: |
+          readme="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$TAG/README.md#installing"
+          previous=$(git describe --tags --abbrev=0 --match 'v*' "$GITHUB_SHA^" 2>/dev/null || true)
+          {
+            echo "| System | File |"
+            echo "|---|---|"
+            echo "| Windows 10 or 11, 64-bit | \`futschi-windows-x86_64.zip\` |"
+            echo "| Linux, 64-bit | \`futschi-linux-x86_64.tar.gz\` |"
+            echo
+            echo "On Windows, unpack the whole zip. The camera needs another driver there, and Linux needs"
+            echo "libgphoto2: see [Installing]($readme)."
+            echo
+            echo "## Changes"
+            echo
+            if [ -n "$previous" ]; then
+              git log --no-merges --format='- %s' "$previous..$GITHUB_SHA"
+            else
+              echo "This is the first release."
+            fi
+          } > notes.md
+          cat notes.md
+      - name: Make the draft
+        run: gh release create "$TAG" files/* --draft --target "$GITHUB_SHA" --title "Futschi $TAG" --notes-file notes.md
+      # Now rather than when the draft is published: that would start this workflow once more.
+      - name: Make the tag
+        if: github.event_name != 'push'
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"

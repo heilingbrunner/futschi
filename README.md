@@ -2,7 +2,7 @@
 
 Another application for loading images from a FUJIFILM camera
 
-![](./assets/screenshot-1.png)
+![Futschi showing the photos on a camera](https://raw.githubusercontent.com/heilingbrunner/futschi/master/assets/screenshot-1.png)
 
 Shows the photos on a Fujifilm X100V plugged in by USB and downloads the ones you select.
 It never deletes or changes anything on the camera. The app speaks English and German.
@@ -45,6 +45,10 @@ Other models may work through libgphoto2's generic PTP driver.
   little. The files are not affected.
 
 ## Installing
+
+Download Futschi for Windows or Linux from the
+[releases page](https://github.com/heilingbrunner/futschi/releases). There is no macOS version there yet,
+because Futschi has not started on a Mac so far; what follows about macOS is for builds of your own.
 
 **Linux** needs libgphoto2. Without it, Futschi only shows how to install it:
 
@@ -228,7 +232,24 @@ compiles all dependencies.
   Futschi says that libgphoto2 is missing until you also copy the folders `libgphoto2` and
   `libgphoto2_port` from `C:\msys64\clang64\lib` into `.local\bin\lib` in your user folder.
 
-`.github/workflows/release.yml` builds Linux, Windows and macOS on GitHub for every `v*` tag.
+### Making a release
+
+GitHub checks every push to `master` (`.github/workflows/checks.yml`) and builds the releases
+(`.github/workflows/release.yml`):
+
+1. Raise `version` in `Cargo.toml`, run `cargo check`, which updates `Cargo.lock`, then commit and push both.
+2. On GitHub, choose **Actions › Release › Run workflow**. Or push a tag with the same version:
+
+   ```sh
+   git tag v0.2.0
+   git push github v0.2.0   # "github" is the name of the remote
+   ```
+
+3. Wait for the run to finish. Under **Releases** there is then a draft that only you can see. Try its
+   files, edit the text and choose **Publish release**.
+
+To only try the build, untick **Make a draft release** in step 2; the files are then attached to the run.
+The macOS files are always only there. If a draft is no good, delete it and its tag, and start again.
 
 
 ## All opt-level Options in Cargo
