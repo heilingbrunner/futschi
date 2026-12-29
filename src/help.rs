@@ -60,7 +60,9 @@ mod tests {
     fn both_languages_say_the_same() {
         // The model names in the camera tables, and how the page is divided.
         let models = |text: &str| -> Vec<String> {
-            let rows = text.lines().skip_while(|l| !l.contains("| X100 |")).take_while(|l| l.starts_with('|'));
+            // However the columns are padded.
+            let first = |l: &str| l.split('|').nth(1).is_some_and(|c| c.trim() == "X100");
+            let rows = text.lines().skip_while(|l| !first(l)).take_while(|l| l.starts_with('|'));
             rows.map(|l| l.split('|').nth(2).unwrap().trim().to_owned()).collect()
         };
         let headings = |text: &str| text.lines().filter(|l| l.starts_with("## ")).count();
