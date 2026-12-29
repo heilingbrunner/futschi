@@ -9,32 +9,32 @@ It never deletes or changes anything on the camera. The app speaks English and G
 
 On the camera, set CONNECTION SETTING › CONNECTION MODE to **USB CARD READER**, then plug it in.
 
-| Key | |
-|---|---|
-| Click, Shift+click | Select, select a range |
-| Ctrl+A, Esc | Select all, none |
-| Double-click, Space | Large view |
-| Arrow keys, Enter | Move, select |
-| Ctrl+, | Settings: light or dark, font size, language, target folder, file format |
-| F1 | Help in the browser, from [help.en.md](help.en.md) or [help.de.md](help.de.md) |
+| Key                 |                                                                                |
+| ------------------- | ------------------------------------------------------------------------------ |
+| Click, Shift+click  | Select, select a range                                                         |
+| Ctrl+A, Esc         | Select all, none                                                               |
+| Double-click, Space | Large view                                                                     |
+| Arrow keys, Enter   | Move, select                                                                   |
+| Ctrl+,              | Settings: light or dark, font size, language, target folder, file format       |
+| F1                  | Help in the browser, from [help.en.md](help.en.md) or [help.de.md](help.de.md) |
 
 ## Supported cameras
 
 Only the **X100V** has been tried. Futschi opens any camera that libgphoto2 can read over USB (PTP);
 version 2.5.34 lists these from Fujifilm:
 
-| Series | Models |
-|---|---|
-| X100 | X100F, X100V, X100VI |
-| X-T | X-T1, X-T2, X-T3, X-T4, X-T5, X-T10, X-T20, X-T30 |
-| X-H, X-Pro | X-H1, X-H2, X-H2S, X-Pro2, X-Pro3 |
-| X-E, X-S, X-M, X-A | X-E1, X-E2, X-E3, X-E4, X-E5, X-S10, X-M1, X-M5, X-A2, X-A5 |
-| GFX | GFX 50S, GFX 50R, GFX100, GFX100 II, GFX 100S |
-| X compact | X10, X20, X30, X70, XF1, X-S1 |
-| FinePix A, AV, E | A220, A330, A610, A800, A820, A920, AV-150, E900 |
-| FinePix F | F20, F30, F31fd, F40fd, F50fd, F60fd, F70 EXR, F80EXR, F100fd, F200 EXR |
-| FinePix S, SL, HS | S100fs, S1000fd, S1500, S1800, S2000HD, S2500HD, S2950, S2980, S4200, S4300, S4850, S5700, S5800, S6500fd, S7000, S8600, S9500, SL1000, HS30EXR |
-| FinePix others | H20EXR, JX370, S5 Pro, T200, Z35, Z100fd, Z700EXR |
+| Series             | Models                                                                                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| X100               | X100F, X100V, X100VI                                                                                                                            |
+| X-T                | X-T1, X-T2, X-T3, X-T4, X-T5, X-T10, X-T20, X-T30                                                                                               |
+| X-H, X-Pro         | X-H1, X-H2, X-H2S, X-Pro2, X-Pro3                                                                                                               |
+| X-E, X-S, X-M, X-A | X-E1, X-E2, X-E3, X-E4, X-E5, X-S10, X-M1, X-M5, X-A2, X-A5                                                                                     |
+| GFX                | GFX 50S, GFX 50R, GFX100, GFX100 II, GFX 100S                                                                                                   |
+| X compact          | X10, X20, X30, X70, XF1, X-S1                                                                                                                   |
+| FinePix A, AV, E   | A220, A330, A610, A800, A820, A920, AV-150, E900                                                                                                |
+| FinePix F          | F20, F30, F31fd, F40fd, F50fd, F60fd, F70 EXR, F80EXR, F100fd, F200 EXR                                                                         |
+| FinePix S, SL, HS  | S100fs, S1000fd, S1500, S1800, S2000HD, S2500HD, S2950, S2980, S4200, S4300, S4850, S5700, S5800, S6500fd, S7000, S8600, S9500, SL1000, HS30EXR |
+| FinePix others     | H20EXR, JX370, S5 Pro, T200, Z35, Z100fd, Z700EXR                                                                                               |
 
 Other models may work through libgphoto2's generic PTP driver.
 
@@ -61,24 +61,24 @@ sudo apt install libgphoto2-6t64   # Ubuntu 24.04
 **macOS** 14 or later needs nothing else installed. Which file to take depends on the processor,
 shown under Apple menu › **About This Mac**:
 
-| Processor | File | Rust target |
-|---|---|---|
-| Apple M1 and later | `futschi-macos-arm64.zip` | `aarch64-apple-darwin` |
-| Intel | `futschi-macos-x86_64.zip` | `x86_64-apple-darwin` |
+| Processor          | File                       | Rust target            |
+| ------------------ | -------------------------- | ---------------------- |
+| Apple M1 and later | `futschi-macos-arm64.zip`  | `aarch64-apple-darwin` |
+| Intel              | `futschi-macos-x86_64.zip` | `x86_64-apple-darwin`  |
 
 `arm64` and `aarch64` are two names for the same thing: Apple uses the first, Rust the second.
 
 The app is not registered with Apple, so macOS refuses it the first time; allow it in System
 Settings › Privacy & Security with **Open Anyway**. If it still doesn't start:
 
-| What happens | What to do |
-|---|---|
+| What happens                                      | What to do                                                                                                          |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | "Apple could not verify…", and no **Open Anyway** | Try to open the app once more, then look in Privacy & Security again: the button only shows for a while after a try |
-| "Futschi is damaged and can't be opened" | Download the zip again from the release page. If the message stays, remove the download mark, as below |
-| "not supported on this Mac", "Bad CPU type" | Take the file for the other processor, as in the table above |
-| It needs a newer macOS | Update to macOS 14 or later |
-| Futschi says that libgphoto2 is missing | Installed with `cargo install`: `brew install libgphoto2`. Futschi.app: download it again |
-| Nothing, or it closes at once | Start it in the Terminal, as below, to see why |
+| "Futschi is damaged and can't be opened"          | Download the zip again from the release page. If the message stays, remove the download mark, as below              |
+| "not supported on this Mac", "Bad CPU type"       | Take the file for the other processor, as in the table above                                                        |
+| It needs a newer macOS                            | Update to macOS 14 or later                                                                                         |
+| Futschi says that libgphoto2 is missing           | Installed with `cargo install`: `brew install libgphoto2`. Futschi.app: download it again                           |
+| Nothing, or it closes at once                     | Start it in the Terminal, as below, to see why                                                                      |
 
 These are for the Terminal, with Futschi.app in the Applications folder. The first removes the mark
 that macOS puts on downloads, and with it the check by Apple, so only do that with a file from the
@@ -140,11 +140,11 @@ Existing files are never overwritten: another photo of the same name gets a numb
 
 Futschi's own files are in these folders:
 
-| | Settings | Cache: thumbnails, what is on the card |
-|---|---|---|
-| Linux | `~/.config/futschi` | `~/.cache/futschi` |
-| macOS | `~/Library/Application Support/futschi` | `~/Library/Caches/futschi` |
-| Windows | `%APPDATA%\futschi` | `%LOCALAPPDATA%\futschi` |
+|         | Settings                                | Cache: thumbnails, what is on the card |
+| ------- | --------------------------------------- | -------------------------------------- |
+| Linux   | `~/.config/futschi`                     | `~/.cache/futschi`                     |
+| macOS   | `~/Library/Application Support/futschi` | `~/Library/Caches/futschi`             |
+| Windows | `%APPDATA%\futschi`                     | `%LOCALAPPDATA%\futschi`               |
 
 You can delete the cache while Futschi is closed. Your photos stay, but reading the card takes longer
 the next time.
@@ -169,12 +169,12 @@ scripts/build-linux.py --profile release-z   # optimized for size; release-2 is 
 
 The three scripts, and the "Build release" tasks in VS Code that start them, put everything into `target/dist`:
 
-| For | `release` | `release-2` | `release-z` |
-|---|---|---|---|
-| Windows | `futschi-windows-x86_64.zip` | `futschi-windows-x86_64-2.zip` | `futschi-windows-x86_64-z.zip` |
-| Linux | `futschi-linux-x86_64.tar.gz` | `futschi-linux-x86_64-2.tar.gz` | `futschi-linux-x86_64-z.tar.gz` |
-| macOS, Apple processors | `futschi-macos-arm64.zip` | `futschi-macos-arm64-2.zip` | `futschi-macos-arm64-z.zip` |
-| macOS, Intel processors | `futschi-macos-x86_64.zip` | `futschi-macos-x86_64-2.zip` | `futschi-macos-x86_64-z.zip` |
+| For                     | `release`                     | `release-2`                     | `release-z`                     |
+| ----------------------- | ----------------------------- | ------------------------------- | ------------------------------- |
+| Windows                 | `futschi-windows-x86_64.zip`  | `futschi-windows-x86_64-2.zip`  | `futschi-windows-x86_64-z.zip`  |
+| Linux                   | `futschi-linux-x86_64.tar.gz` | `futschi-linux-x86_64-2.tar.gz` | `futschi-linux-x86_64-z.tar.gz` |
+| macOS, Apple processors | `futschi-macos-arm64.zip`     | `futschi-macos-arm64-2.zip`     | `futschi-macos-arm64-z.zip`     |
+| macOS, Intel processors | `futschi-macos-x86_64.zip`    | `futschi-macos-x86_64-2.zip`    | `futschi-macos-x86_64-z.zip`    |
 
 Next to each archive is a folder of the same name with the unpacked files. To try a Windows build, start
 the futschi.exe in that folder; the one in `target/x86_64-pc-windows-gnullvm` lacks the DLLs it needs.
@@ -255,11 +255,16 @@ The macOS files are always only there. If a draft is no good, delete it and its 
 ## All opt-level Options in Cargo
 
 
-| opt-level | Primary Goal | Size Impact | Speed Impact | Compile Time |
-|---|---|---|---|---|
-| "0" | No optimizations (default for dev) | Largest | Slowest | Fastest |
-| "1" | Basic optimizations | Large | Moderate | Fast |
-| "2" | Some optimizations | Medium | Fast | Moderate |
-| "3" | All speed optimizations (default for release) | Large (due to loop unrolling & inlining) | Fastest | Slow |
-| "s" | Optimize for binary size | Small | Moderate to Fast | Slow |
-| "z" | Optimize aggressively for binary size | Smallest (usually) | Moderate (disables vectorization) | Slow |
+| opt-level | Primary Goal                                  | Size Impact                              | Speed Impact                      | Compile Time |
+| --------- | --------------------------------------------- | ---------------------------------------- | --------------------------------- | ------------ |
+| "0"       | No optimizations (default for dev)            | Largest                                  | Slowest                           | Fastest      |
+| "1"       | Basic optimizations                           | Large                                    | Moderate                          | Fast         |
+| "2"       | Some optimizations                            | Medium                                   | Fast                              | Moderate     |
+| "3"       | All speed optimizations (default for release) | Large (due to loop unrolling & inlining) | Fastest                           | Slow         |
+| "s"       | Optimize for binary size                      | Small                                    | Moderate to Fast                  | Slow         |
+| "z"       | Optimize aggressively for binary size         | Smallest (usually)                       | Moderate (disables vectorization) | Slow         |
+
+## License
+
+Futschi is under the [MIT License](LICENSE). libgphoto2 and the other libraries in the Windows and macOS
+packages have their own licenses; their texts come with each package.

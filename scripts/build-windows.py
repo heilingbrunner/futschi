@@ -189,6 +189,7 @@ def pack(profile, suffix):
         raise SystemExit(f"libgphoto2 lacks {missing}")
     shutil.copytree(SYSROOT / "share/licenses", out / "licenses")
     shutil.copy2(ROOT / "README.md", out)
+    shutil.copy2(ROOT / "LICENSE", out)
     archive = DIST / f"{name}.zip"
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
         for file in sorted(out.rglob("*")):

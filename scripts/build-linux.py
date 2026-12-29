@@ -35,6 +35,7 @@ def pack(profile, suffix):
     if "libgphoto2" in subprocess.run(["readelf", "-d", program], check=True, capture_output=True, text=True).stdout:
         raise SystemExit("futschi is linked with libgphoto2, so it won't start without it")
     shutil.copy2(ROOT / "README.md", out)
+    shutil.copy2(ROOT / "LICENSE", out)
     archive = DIST / f"{name}.tar.gz"
     with tarfile.open(archive, "w:gz") as tar:
         tar.add(out, name)

@@ -230,6 +230,7 @@ def pack(arch, profile, suffix):
     (contents / "Info.plist").write_bytes(plistlib.dumps(info))
     run(signer(), "sign", out / "Futschi.app")
     shutil.copy2(ROOT / "README.md", out)
+    shutil.copy2(ROOT / "LICENSE", out)
     archive = DIST / f"{name}.zip"
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
         for file in sorted(out.rglob("*")):
