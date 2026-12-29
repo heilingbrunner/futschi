@@ -9,6 +9,9 @@ It never changes or deletes anything on the camera.
 2. Plug the camera into the computer and switch it on.
 3. The dot at the top left turns green once the card has been read.
 
+On Windows, the camera first needs another driver. How to install it is at the end of this page,
+under "Windows doesn't let Futschi use the camera".
+
 Just after the camera was switched on, reading a full card can take a minute or two. A card that
 Futschi has seen before appears at once, so you can already look around and select. Downloading
 works as soon as the card has been read.
@@ -131,8 +134,22 @@ plug the camera in again. On a Mac, these are often Photos or Image Capture.
 If closing them doesn't help, enter `killall ptpcamerad` in the Terminal and try again.
 
 **Windows doesn't let Futschi use the camera.** Windows' own camera driver keeps other programs
-out. Give the camera the WinUSB driver with [Zadig](https://zadig.akeo.ie). After that, Windows
-itself no longer shows the camera until you remove that driver in the Device Manager.
+out. Replace it with the WinUSB driver. You only do this once, and need administrator rights for it.
+After that, Explorer and other photo programs no longer see the camera over USB, until you undo it.
+
+1. Plug the camera in, in the connection mode above, and switch it on.
+2. Download [Zadig](https://zadig.akeo.ie) and start it. It needs no installation.
+3. Turn on **Options › List All Devices**; without it, the list is empty.
+4. Choose the camera from the list. The X100V is called **USB PTP Camera** there.
+5. Check the **USB ID**: it has to start with `04CB`, which stands for Fujifilm. With any other
+   device, such as the mouse or the webcam, you would stop that one from working.
+6. Leave **WinUSB** to the right of the arrow and click **Replace Driver**. Wait until Zadig reports
+   success; this can take a few minutes.
+7. Unplug the camera, plug it in again and start Futschi again.
+
+If it worked, the Device Manager shows the camera under **Universal Serial Bus devices** instead of
+**Portable Devices**. To undo it, right-click the camera there, choose **Uninstall device**, tick the
+box that also removes the driver, and plug the camera in again.
 
 **The camera refuses to hand over photos.** Switch it off and on again.
 

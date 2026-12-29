@@ -9,6 +9,9 @@ Auf der Kamera wird nie etwas geändert oder gelöscht.
 2. Verbinden Sie die Kamera mit dem Computer und schalten Sie sie ein.
 3. Der Punkt oben links wird grün, sobald die Karte gelesen ist.
 
+Unter Windows braucht die Kamera zuerst einen anderen Treiber. Wie Sie ihn installieren, steht am Ende
+dieser Seite unter „Windows lässt Futschi nicht an die Kamera“.
+
 Kurz nach dem Einschalten der Kamera kann das Lesen einer vollen Karte ein bis zwei Minuten dauern.
 Eine Karte, die Futschi schon kennt, erscheint sofort; Sie können sich also schon umsehen und
 auswählen. Herunterladen geht, sobald die Karte gelesen ist.
@@ -143,8 +146,25 @@ Fotos oder Digitale Bilder. Hilft das Schließen nicht, geben Sie im Terminal `k
 und versuchen Sie es noch einmal.
 
 **Windows lässt Futschi nicht an die Kamera.** Der Kameratreiber von Windows sperrt andere Programme
-aus. Geben Sie der Kamera mit [Zadig](https://zadig.akeo.ie) den Treiber WinUSB. Danach zeigt Windows
-selbst die Kamera nicht mehr an, bis Sie diesen Treiber im Geräte-Manager entfernen.
+aus. Ersetzen Sie ihn durch den Treiber WinUSB. Das ist nur einmal nötig und braucht
+Administratorrechte. Danach sehen der Explorer und andere Fotoprogramme die Kamera über USB nicht
+mehr, bis Sie es rückgängig machen.
+
+1. Schließen Sie die Kamera im oben genannten Verbindungsmodus an und schalten Sie sie ein.
+2. Laden Sie [Zadig](https://zadig.akeo.ie) herunter und starten Sie es. Es muss nicht installiert
+   werden.
+3. Schalten Sie **Options › List All Devices** ein; sonst bleibt die Liste leer.
+4. Wählen Sie die Kamera aus der Liste. Die X100V heißt dort **USB PTP Camera**.
+5. Prüfen Sie die **USB ID**: Sie muss mit `04CB` beginnen, das steht für Fujifilm. Bei jedem anderen
+   Gerät, etwa der Maus oder der Webcam, würde dieses danach nicht mehr funktionieren.
+6. Lassen Sie rechts vom Pfeil **WinUSB** stehen und klicken Sie auf **Replace Driver**. Warten Sie,
+   bis Zadig den Erfolg meldet; das kann ein paar Minuten dauern.
+7. Ziehen Sie die Kamera ab, schließen Sie sie wieder an und starten Sie Futschi neu.
+
+Hat es geklappt, steht die Kamera im Geräte-Manager unter **USB-Geräte** statt unter **Tragbare
+Geräte**. Um es rückgängig zu machen, klicken Sie sie dort mit der rechten Maustaste an, wählen Sie
+**Gerät deinstallieren**, setzen Sie das Häkchen, das auch den Treiber entfernt, und schließen Sie die
+Kamera neu an.
 
 **Die Kamera gibt keine Fotos heraus.** Schalten Sie sie aus und wieder ein.
 

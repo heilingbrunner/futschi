@@ -85,15 +85,61 @@ macOS opens cameras by itself. If Futschi says that the camera can't be opened, 
 Image Capture and plug the camera in again. If that doesn't help, run `killall ptpcamerad` in the
 Terminal, which ends the part of macOS that holds the camera; macOS may start it again by itself.
 
-**Windows** needs nothing else installed. Unpack the whole zip and leave futschi.exe next to the other
-files; without them, it only says that libgphoto2 is missing.
+**Windows** needs:
 
-Windows' own camera driver keeps other programs out. Give the camera the WinUSB driver with
-[Zadig](https://zadig.akeo.ie). After that, Windows itself no longer shows the camera until you remove
-the driver in the Device Manager.
+- 64-bit Windows 10 or 11 on an Intel or AMD processor; only Windows 11 has been tried
+- the WinUSB driver for the camera, installed once as below, which takes administrator rights
 
-The camera has only been tried on Linux so far. On a Mac, the app failed to start when first tried;
-the cause is not known yet.
+libgphoto2 is in the zip. Unpack all of it and leave futschi.exe next to the other files; without
+them, it doesn't start or says that libgphoto2 is missing.
+
+Windows' own camera driver keeps other programs out, so replace it with WinUSB. After that, Explorer
+and other photo programs no longer see the camera over USB, until you undo it.
+
+1. Set the camera to **USB CARD READER**, as above, plug it in and switch it on.
+2. Download [Zadig](https://zadig.akeo.ie) and start it. It needs no installation.
+3. Turn on **Options › List All Devices**; without it, the list is empty.
+4. Choose the camera from the list. The X100V is called **USB PTP Camera** there.
+5. Check the **USB ID**: `04CB` stands for Fujifilm, and the X100V has `04CB` `02E5`. With any other
+   device, such as the mouse or the webcam, you would stop that one from working.
+6. Leave **WinUSB** to the right of the arrow and click **Replace Driver**. Wait until Zadig reports
+   success; this can take a few minutes.
+7. Unplug the camera, plug it in again and start Futschi.
+
+If it worked, Windows no longer offers to do something when you plug the camera in, and the Device
+Manager shows it under **Universal Serial Bus devices** instead of **Portable Devices**.
+
+To undo it, right-click the camera in the Device Manager, choose **Uninstall device**, tick the box
+that also removes the driver, and plug the camera in again.
+
+The camera works on Linux and Windows. On a Mac, the app failed to start when first tried; the cause
+is not known yet.
+
+## Where files are stored
+
+Downloaded photos and videos go into the target folder, chosen at the bottom left of the window. Until
+you choose one, that is your Pictures folder.
+
+Futschi keeps no list of what it has downloaded. It looks for files of the same name and size directly
+in the target folder, so a photo counts as new again when:
+
+- its file was moved, also into a subfolder, or renamed, edited or deleted
+- you choose another target folder
+- the file format is RAW + JPEG and only one of its two files is there
+
+Existing files are never overwritten: another photo of the same name gets a number, such as
+`DSCF1234-1.JPG`.
+
+Futschi's own files are in these folders:
+
+| | Settings | Cache: thumbnails, what is on the card |
+|---|---|---|
+| Linux | `~/.config/futschi` | `~/.cache/futschi` |
+| macOS | `~/Library/Application Support/futschi` | `~/Library/Caches/futschi` |
+| Windows | `%APPDATA%\futschi` | `%LOCALAPPDATA%\futschi` |
+
+You can delete the cache while Futschi is closed. Your photos stay, but reading the card takes longer
+the next time.
 
 ## Building
 
