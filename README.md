@@ -111,12 +111,59 @@ scripts/build-macos.py                    # macOS, from Linux; also needs llvm
 scripts/build-linux.py --profile release-z   # optimized for size; release-2 is level 2; the same for all three
 ```
 
+### Results of the release builds
+
+The three scripts, and the "Build release" tasks in VS Code that start them, put everything into `target/dist`:
+
+| For | `release` | `release-2` | `release-z` |
+|---|---|---|---|
+| Windows | `futschi-windows-x86_64.zip` | `futschi-windows-x86_64-2.zip` | `futschi-windows-x86_64-z.zip` |
+| Linux | `futschi-linux-x86_64.tar.gz` | `futschi-linux-x86_64-2.tar.gz` | `futschi-linux-x86_64-z.tar.gz` |
+| macOS, Apple processors | `futschi-macos-arm64.zip` | `futschi-macos-arm64-2.zip` | `futschi-macos-arm64-z.zip` |
+| macOS, Intel processors | `futschi-macos-x86_64.zip` | `futschi-macos-x86_64-2.zip` | `futschi-macos-x86_64-z.zip` |
+
+Next to each archive is a folder of the same name with the unpacked files. To try a Windows build, start
+the futschi.exe in that folder; the one in `target/x86_64-pc-windows-gnullvm` lacks the DLLs it needs.
+
+Building again replaces the earlier result, and `cargo clean` deletes them all, so copy what you want to
+keep. Run only one of the scripts at a time, because they share the `target` folder.
+
+### Release builds on Windows, with WSL
+
+The three scripts in `scripts` only run on Linux. On Windows, use them in
+[WSL](https://learn.microsoft.com/windows/wsl/install). Install what `build-windows.py` needs there once:
+
+```sh
+# Arch Linux; this also updates the rest of the system
+sudo pacman -Syu --needed base-devel rustup clang lld llvm python zstd
+
+# Ubuntu 24.04 or later
+sudo apt update
+sudo apt install build-essential rustup clang lld llvm python3 zstd
+```
+
+Then, still in WSL, go to the project's folder; `E:\Code\futschi`, for example, is `/mnt/e/Code/futschi` there:
+
+```sh
+cd /mnt/e/Code/futschi
+rustup toolchain install                              # the Rust version in rust-toolchain.toml
+python3 scripts/build-windows.py                      # target/dist/futschi-windows-x86_64.zip
+python3 scripts/build-windows.py --profile release-z  # target/dist/futschi-windows-x86_64-z.zip
+```
+
+Start the scripts with `python3` as shown: if Git has checked them out with Windows line endings, they
+don't start by themselves. The first build takes longer, because it also downloads libgphoto2 and
+compiles all dependencies.
+
+### Installing with cargo
+
 `cargo install` installs for the system it runs on:
 
 - **macOS**: the result is a plain program, not a Futschi.app, and needs `brew install libgphoto2`
   to talk to cameras.
 - **Windows** needs [MSYS2](https://www.msys2.org) with these packages, and `C:\msys64\clang64\bin`
-  in the `PATH`, for building and for running:
+  in the `PATH`, for building and for running. If MSYS2 is in another folder, change the paths to match.
+  Install the packages in an MSYS2 terminal:
 
   ```sh
   pacman -S mingw-w64-clang-x86_64-{clang,lld,libgphoto2}
