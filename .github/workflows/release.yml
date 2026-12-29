@@ -96,6 +96,8 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends clang llvm libclang-dev pkg-config
+          # Ubuntu has some of LLVM's tools, such as llvm-install-name-tool, only there without a version in the name.
+          dirname "$(readlink -f "$(command -v llvm-objdump)")" >> "$GITHUB_PATH"
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - run: scripts/build-macos.py
