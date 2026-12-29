@@ -123,9 +123,24 @@ def exports(file):
     return set(re.findall(r"^\s*Name: (\S+)", out, re.M))
 
 
+def check_closed(suffix):
+    """Stops if futschi runs from the folder to replace: Windows would only let part of it be deleted."""
+    program = DIST / f"futschi-windows-x86_64{suffix}" / "futschi.exe"
+    try:
+        # Changes nothing; Windows refuses it for a program that is running.
+        with program.open("r+b"):
+            pass
+    except FileNotFoundError:
+        pass
+    except PermissionError:
+        raise SystemExit(f"Close futschi first, then build again: {program} is in use")
+
+
 def pack(profile, suffix):
     name = "futschi-windows-x86_64" + suffix
     out = DIST / name
+    # Again, because it may have been started during the build.
+    check_closed(suffix)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     todo = [shutil.copy2(ROOT / "target" / TARGET / profile / "futschi.exe", out)]
@@ -157,6 +172,7 @@ def pack(profile, suffix):
 
 if __name__ == "__main__":
     name, suffix = profile()
+    check_closed(suffix)
     install()
     build(name)
     pack(name, suffix)
