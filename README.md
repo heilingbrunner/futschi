@@ -1,5 +1,9 @@
 # Futschi
 
+Another application for loading images from a FUJIFILM camera
+
+![](./assets/screenshot-1.png)
+
 Shows the photos on a Fujifilm X100V plugged in by USB and downloads the ones you select.
 It never deletes or changes anything on the camera. The app speaks English and German.
 
