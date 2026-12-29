@@ -200,6 +200,13 @@
       "problemMatcher": []
     },
     {
+      "label": "Run release (Windows, level z)",
+      "type": "process",
+      "command": "${workspaceFolder}/target/dist/futschi-windows-x86_64-z/futschi.exe",
+      "dependsOn": "Build release (Windows, level z) - windows env",
+      "problemMatcher": []
+    },
+    {
       "label": "Test",
       "type": "process",
       "command": "cargo",
