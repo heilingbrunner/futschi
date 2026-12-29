@@ -13,7 +13,6 @@ import os
 import re
 import shutil
 import subprocess
-import tarfile
 import tempfile
 import time
 import urllib.request
@@ -82,17 +81,15 @@ def packages():
     with tempfile.TemporaryDirectory() as temp:
         db = Path(temp) / "clang64.db"
         db.write_bytes(fetch("clang64.db"))
-        with tarfile.open(db) as tar:
-            for member in tar:
-                if not member.name.endswith("/desc"):
-                    continue
-                fields = {}
-                for block in tar.extractfile(member).read().decode().split("\n\n"):
-                    key, _, value = block.strip().partition("\n")
-                    fields[key.strip("%")] = value.splitlines()
-                found[fields["NAME"][0]] = fields
-                for name in fields.get("PROVIDES", []):
-                    provided.setdefault(re.split("[<>=]", name)[0], fields)
+        extract(db, temp)
+        for desc in sorted(Path(temp).glob("*/desc")):
+            fields = {}
+            for block in desc.read_text(encoding="utf-8").split("\n\n"):
+                key, _, value = block.strip().partition("\n")
+                fields[key.strip("%")] = value.splitlines()
+            found[fields["NAME"][0]] = fields
+            for name in fields.get("PROVIDES", []):
+                provided.setdefault(re.split("[<>=]", name)[0], fields)
     return found, provided
 
 
