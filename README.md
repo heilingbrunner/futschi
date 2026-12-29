@@ -58,15 +58,9 @@ sudo dnf install libgphoto2        # Fedora
 sudo apt install libgphoto2-6t64   # Ubuntu 24.04
 ```
 
-**macOS** 14 or later needs nothing else installed. Which file to take depends on the processor,
-shown under Apple menu › **About This Mac**:
-
-| Processor          | File                       | Rust target            |
-| ------------------ | -------------------------- | ---------------------- |
-| Apple M1 and later | `futschi-macos-arm64.zip`  | `aarch64-apple-darwin` |
-| Intel              | `futschi-macos-x86_64.zip` | `x86_64-apple-darwin`  |
-
-`arm64` and `aarch64` are two names for the same thing: Apple uses the first, Rust the second.
+**macOS** 14 or later needs nothing else installed. The Mac needs an Apple processor, M1 or later, shown
+under Apple menu › **About This Mac**; there is no version for Intel Macs. The file is
+`futschi-macos-arm64.zip`.
 
 The app is not registered with Apple, so macOS refuses it the first time; allow it in System
 Settings › Privacy & Security with **Open Anyway**. If it still doesn't start:
@@ -75,7 +69,7 @@ Settings › Privacy & Security with **Open Anyway**. If it still doesn't start:
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | "Apple could not verify…", and no **Open Anyway** | Try to open the app once more, then look in Privacy & Security again: the button only shows for a while after a try |
 | "Futschi is damaged and can't be opened"          | Download the zip again from the release page. If the message stays, remove the download mark, as below              |
-| "not supported on this Mac", "Bad CPU type"       | Take the file for the other processor, as in the table above                                                        |
+| "not supported on this Mac", "Bad CPU type"       | Futschi needs an Apple processor, M1 or later; it doesn't run on Intel Macs                                         |
 | It needs a newer macOS                            | Update to macOS 14 or later                                                                                         |
 | Futschi says that libgphoto2 is missing           | Installed with `cargo install`: `brew install libgphoto2`. Futschi.app: download it again                           |
 | Nothing, or it closes at once                     | Start it in the Terminal, as below, to see why                                                                      |
@@ -174,7 +168,6 @@ The three scripts, and the "Build release" tasks in VS Code that start them, put
 | Windows                 | `futschi-windows-x86_64.zip`  | `futschi-windows-x86_64-2.zip`  | `futschi-windows-x86_64-z.zip`  |
 | Linux                   | `futschi-linux-x86_64.tar.gz` | `futschi-linux-x86_64-2.tar.gz` | `futschi-linux-x86_64-z.tar.gz` |
 | macOS, Apple processors | `futschi-macos-arm64.zip`     | `futschi-macos-arm64-2.zip`     | `futschi-macos-arm64-z.zip`     |
-| macOS, Intel processors | `futschi-macos-x86_64.zip`    | `futschi-macos-x86_64-2.zip`    | `futschi-macos-x86_64-z.zip`    |
 
 Next to each archive is a folder of the same name with the unpacked files. To try a Windows build, start
 the futschi.exe in that folder; the one in `target/x86_64-pc-windows-gnullvm` lacks the DLLs it needs.

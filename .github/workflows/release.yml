@@ -85,7 +85,7 @@ jobs:
           path: target/dist/futschi-windows-x86_64.zip
           if-no-files-found: error
 
-  # Cross-compiled as well, so that the app brings libgphoto2 along; tested on real Macs below.
+  # Cross-compiled as well, so that the app brings libgphoto2 along; tested on a real Mac below.
   # Not in the releases until it starts on a Mac, so neither of the two holds up a release.
   macos:
     needs: version
@@ -103,18 +103,14 @@ jobs:
       - run: scripts/build-macos.py
       - uses: actions/upload-artifact@v7
         with:
-          name: futschi-macos
-          path: target/dist/futschi-macos-*.zip
+          name: futschi-macos-arm64
+          path: target/dist/futschi-macos-arm64.zip
           if-no-files-found: error
 
   macos-test:
     needs: version
     continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-15, macos-15-intel]
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
       - run: brew install libgphoto2 pkgconf

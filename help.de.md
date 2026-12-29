@@ -115,8 +115,8 @@ registriert ist.
 - Meldet der Mac, dass Futschi beschädigt ist, laden Sie es noch einmal herunter. Bleibt die Meldung,
   geben Sie im Terminal `xattr -dr com.apple.quarantine /Applications/Futschi.app` ein. Das schaltet
   Apples Prüfung für Futschi ab; tun Sie es nur mit einer Datei von der Release-Seite.
-- Meldet der Mac, dass Futschi nicht unterstützt wird, nehmen Sie die Datei für den anderen
-  Prozessor: `arm64` für Apple M1 und neuer, `x86_64` für Intel. Futschi braucht macOS 14 oder neuer.
+- Meldet der Mac, dass Futschi nicht unterstützt wird, läuft es auf ihm nicht: Es braucht einen
+  Apple-Prozessor, M1 oder neuer, und macOS 14 oder neuer. Für Intel-Macs gibt es keine Version.
 - Passiert gar nichts, geben Sie im Terminal `/Applications/Futschi.app/Contents/MacOS/futschi` ein.
   Dort steht dann, was schiefgegangen ist.
 

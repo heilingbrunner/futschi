@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Builds Futschi.app for macOS on Linux, for Apple and for Intel processors.
+"""Builds Futschi.app for macOS on Linux, for Apple processors.
 
 Needs llvm. libgphoto2 and what it uses come ready-made from Homebrew into
-target/macos; the results are target/dist/futschi-macos-arm64.zip and futschi-macos-x86_64.zip,
-or with another --profile, such as release-z, futschi-macos-arm64-z.zip and so on.
+target/macos; the result is target/dist/futschi-macos-arm64.zip,
+or with another --profile, such as release-z, futschi-macos-arm64-z.zip.
 """
 
 import argparse
@@ -23,33 +23,15 @@ from pathlib import Path
 
 # The macOS that Homebrew built these libraries for, and so the oldest that Futschi runs on.
 MACOS = "14.0"
-TARGETS = {"arm64": "aarch64-apple-darwin", "x86_64": "x86_64-apple-darwin"}
-# The last versions made for macOS 14 on both processors, with the checksums of the two packages.
+TARGET = "aarch64-apple-darwin"
+# The last versions made for macOS 14, with the checksums of the packages.
 PACKAGES = {
-    "libgphoto2": (  # 2.5.34
-        "0226cc48342dcfeb60659c0fcd1f5f53bc91b47fdf40de4918b6646c43edca52",
-        "e81e4aaad77b4932523fcc35cbaf7d9990effb5918dd98d572a71463a3b7433d",
-    ),
-    "libtool": (  # 2.6.2
-        "6d51bf4ccdbc2a0cb7c23d71edc885130c955193ce6f388ab77411f8ebd4305a",
-        "616479dd74d4824d290395c2551ce07c69a715b92bb3901c1438ad734e2e45d0",
-    ),
-    "gettext": (  # 1.0
-        "f9ea4eed738746ea4150a4f83e8dd11ca21ca3de5bb113995c25eec409bb5749",
-        "2cc112cce103be3beb13cc8ba67f521d4e972c4082fd69868d34920d63120c09",
-    ),
-    "libexif": (  # 0.6.26
-        "3efa42a370d416f5f9ea9bceed5bfbee25b7110e2b6d299af448bf877e665401",
-        "020318b7bd815dfed8dddefa9e824123b61f3b19b8f574fba91dab98053ddbb1",
-    ),
-    "libusb": (  # 1.0.30
-        "74fa9ed0291e2d3e7827a06ea836a57c96d8861a7079544d47be231f08eb4c02",
-        "1387aea9bbed3a1e57884b5b43166fc83cfdae415e5f3803a8259ff77a4ba613",
-    ),
-    "jpeg-turbo": (  # 3.2.0
-        "0d248d272a2e9d4f3442ce8d82c2df322079e77a76011cf75cb18d7114e78655",
-        "c1a02c5e74d687402700645d60f7045485d88ed9f2f615d301d1b081ad1e1f66",
-    ),
+    "libgphoto2": "0226cc48342dcfeb60659c0fcd1f5f53bc91b47fdf40de4918b6646c43edca52",  # 2.5.34
+    "libtool": "6d51bf4ccdbc2a0cb7c23d71edc885130c955193ce6f388ab77411f8ebd4305a",  # 2.6.2
+    "gettext": "f9ea4eed738746ea4150a4f83e8dd11ca21ca3de5bb113995c25eec409bb5749",  # 1.0
+    "libexif": "3efa42a370d416f5f9ea9bceed5bfbee25b7110e2b6d299af448bf877e665401",  # 0.6.26
+    "libusb": "74fa9ed0291e2d3e7827a06ea836a57c96d8861a7079544d47be231f08eb4c02",  # 1.0.30
+    "jpeg-turbo": "0d248d272a2e9d4f3442ce8d82c2df322079e77a76011cf75cb18d7114e78655",  # 3.2.0
 }
 # Drivers to ship: PTP, which practically every camera speaks, over libusb.
 DRIVERS = {"camlibs": "lib/libgphoto2/*/ptp2.so", "iolibs": "lib/libgphoto2_port/*/usb1.so"}
@@ -60,6 +42,7 @@ SIGNER_SHA256 = "dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e60000
 
 ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / "target" / "macos"
+LIBRARIES = WORK / "arm64"
 DIST = ROOT / "target" / "dist"
 # Where a program in the bundle finds the libraries.
 INSIDE = "@executable_path/../Frameworks/"
@@ -105,14 +88,14 @@ def imports(file):
     return [line.split(" (")[0].strip() for line in lines]
 
 
-def install(arch):
+def install():
     """Unpacks the packages into one directory and lets the libraries find each other in a bundle."""
-    root = WORK / arch
+    root = LIBRARIES
     shutil.rmtree(root, ignore_errors=True)
     wanted = re.compile(r"(lib/[^/]*\.dylib|lib/libgphoto2.*\.so)")
     legal = re.compile(r"(COPYING|LICENSE)[^/]*")
-    for name, sums in PACKAGES.items():
-        with tarfile.open(fileobj=io.BytesIO(bottle(name, sums[list(TARGETS).index(arch)]))) as tar:
+    for name, sha256 in PACKAGES.items():
+        with tarfile.open(fileobj=io.BytesIO(bottle(name, sha256))) as tar:
             for member in tar:
                 # name/version/path
                 path = member.name.split("/", 2)[-1]
@@ -154,7 +137,7 @@ def stubs():
         path = sdk / file[1:]
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
-            "--- !tapi-tbd\ntbd-version: 4\ntargets: [ arm64-macos, x86_64-macos ]\n"
+            "--- !tapi-tbd\ntbd-version: 4\ntargets: [ arm64-macos ]\n"
             f"install-name: '{installed}'\n...\n"
         )
     return sdk
@@ -163,17 +146,15 @@ def stubs():
 def build(sdk, profile):
     sysroot = Path(run("rustc", "--print", "sysroot").strip())
     [linker] = sysroot.glob("lib/rustlib/*/bin/rust-lld")
-    env = os.environ | {"SDKROOT": str(sdk), "MACOSX_DEPLOYMENT_TARGET": MACOS}
-    command = ["cargo", "build", "--profile", profile, "--locked"]
-    for target in TARGETS.values():
-        suffix = target.replace("-", "_")
-        flags = ["-Clinker-flavor=ld64.lld", "-Clink-arg=-undefined", "-Clink-arg=dynamic_lookup"]
-        env |= {
-            f"CARGO_TARGET_{suffix.upper()}_LINKER": str(linker),
-            f"CARGO_TARGET_{suffix.upper()}_RUSTFLAGS": " ".join(flags),
-        }
-        command += ["--target", target]
-    subprocess.run(command, cwd=ROOT, env=env, check=True)
+    suffix = TARGET.replace("-", "_")
+    flags = ["-Clinker-flavor=ld64.lld", "-Clink-arg=-undefined", "-Clink-arg=dynamic_lookup"]
+    env = os.environ | {
+        "SDKROOT": str(sdk),
+        "MACOSX_DEPLOYMENT_TARGET": MACOS,
+        f"CARGO_TARGET_{suffix.upper()}_LINKER": str(linker),
+        f"CARGO_TARGET_{suffix.upper()}_RUSTFLAGS": " ".join(flags),
+    }
+    subprocess.run(["cargo", "build", "--profile", profile, "--locked", "--target", TARGET], cwd=ROOT, env=env, check=True)
 
 
 def signer():
@@ -184,14 +165,14 @@ def signer():
     return tool
 
 
-def pack(arch, profile, suffix):
-    root, name = WORK / arch, f"futschi-macos-{arch}{suffix}"
+def pack(profile, suffix):
+    root, name = LIBRARIES, f"futschi-macos-arm64{suffix}"
     out = DIST / name
     shutil.rmtree(out, ignore_errors=True)
     contents = out / "Futschi.app" / "Contents"
     for part in ("MacOS", "Frameworks", *(f"Resources/{d}" for d in DRIVERS)):
         (contents / part).mkdir(parents=True)
-    todo = [Path(shutil.copy2(ROOT / "target" / TARGETS[arch] / profile / "futschi", contents / "MacOS"))]
+    todo = [Path(shutil.copy2(ROOT / "target" / TARGET / profile / "futschi", contents / "MacOS"))]
     for kind, pattern in DRIVERS.items():
         [driver] = root.glob(pattern)
         todo.append(Path(shutil.copy2(driver, contents / "Resources" / kind)))
@@ -241,10 +222,8 @@ def pack(arch, profile, suffix):
 if __name__ == "__main__":
     name, suffix = profile()
     with ThreadPoolExecutor() as pool:
-        list(pool.map(lambda p: bottle(*p), [(n, s) for n, sums in PACKAGES.items() for s in sums]))
-    for arch in TARGETS:
-        install(arch)
+        list(pool.map(lambda p: bottle(*p), PACKAGES.items()))
+    install()
     signer()
     build(stubs(), name)
-    for arch in TARGETS:
-        pack(arch, name, suffix)
+    pack(name, suffix)

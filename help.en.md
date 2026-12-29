@@ -108,8 +108,8 @@ On Windows, unpack the whole zip and start futschi.exe from there: it needs the 
 - If the Mac says that Futschi is damaged, download it again. If the message stays, enter
   `xattr -dr com.apple.quarantine /Applications/Futschi.app` in the Terminal. This turns off Apple's
   check for Futschi, so only do it with a file from the release page.
-- If the Mac says that Futschi is not supported, take the file for the other processor: `arm64` for
-  Apple M1 and later, `x86_64` for Intel. Futschi needs macOS 14 or later.
+- If the Mac says that Futschi is not supported, Futschi doesn't run on it: it needs an Apple
+  processor, M1 or later, and macOS 14 or later. There is no version for Intel Macs.
 - If nothing happens, enter `/Applications/Futschi.app/Contents/MacOS/futschi` in the Terminal. It
   shows what went wrong.
 
