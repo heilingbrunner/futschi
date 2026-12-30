@@ -13,8 +13,9 @@ On Windows, the camera first needs another driver. How to install it is at the e
 under "Windows doesn't let Futschi use the camera".
 
 Just after the camera was switched on, reading a full card can take a minute or two. A card that
-Futschi has seen before appears at once, so you can already look around and select. Downloading
-works as soon as the card has been read.
+Futschi has seen before appears at once, so you can already look around and select. Otherwise,
+photos and their thumbnails appear as folders are read; the camera may take some time to list a
+folder first. Downloading works as soon as the card has been read.
 
 ## Selecting
 

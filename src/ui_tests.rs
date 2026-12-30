@@ -238,6 +238,18 @@ fn a_known_card_can_be_browsed_while_it_is_read() {
 }
 
 #[test]
+fn an_unknown_card_shows_thumbnails_while_its_folder_is_read() {
+    let files: Vec<_> = (0..100).map(|i| file("/1", &format!("P{i:04}.JPG"), 10, NOON + i)).collect();
+    let mut camera = FakeCamera::with(files);
+    camera.slow_info = true;
+    let mut w = Window::start(camera, ThumbCache::new(None));
+    w.until("a thumbnail during the scan", |s| s.link == Link::Reading && !s.thumbs.is_empty());
+    assert!(!w.rt.state.shots.is_empty());
+    w.until("the complete list", |s| s.link == Link::Ready);
+    assert_eq!(w.rt.state.shots.len(), 100);
+}
+
+#[test]
 fn settings_open_apply_and_close() {
     let mut w = Window::open(card());
     w.rt.click("settings-button");

@@ -141,7 +141,8 @@ Futschi's own files are in these folders:
 | Windows | `%APPDATA%\futschi`                     | `%LOCALAPPDATA%\futschi`               |
 
 You can delete the cache while Futschi is closed. Your photos stay, but reading the card takes longer
-the next time.
+the next time. Photos and thumbnails appear as folders are read, though the camera may first take
+some time to list a folder. Downloading is available once the whole card has been read.
 
 ## Building
 

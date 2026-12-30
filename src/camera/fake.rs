@@ -20,6 +20,8 @@ pub struct FakeCamera {
     dir: Option<PathBuf>,
     /// Pretend transfers take time.
     pub slow: bool,
+    #[cfg(test)]
+    pub slow_info: bool,
     /// End transfers early, as a camera with a loose cable might.
     pub truncate: bool,
     pub unplugged: Arc<AtomicBool>,
@@ -92,6 +94,10 @@ impl Backend for FakeCamera {
     }
 
     fn info(&mut self, folder: &str, name: &str) -> Result<RemoteFile, CamError> {
+        #[cfg(test)]
+        if self.slow_info {
+            std::thread::sleep(Duration::from_millis(20));
+        }
         self.plugged()?;
         let file = self.files.iter().find(|f| f.folder == folder && f.name == name);
         file.cloned().ok_or_else(|| CamError::Other(Text::same("no such file")))
