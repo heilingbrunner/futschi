@@ -329,14 +329,17 @@ impl Link {
                 self.queue.known.insert(file.id());
                 files.push(file);
                 if shown.elapsed() > SHOW {
-                    self.receive(false);
-                    if self.quit {
-                        return Ok(());
-                    }
                     if !old.contains_key(&folder) {
                         self.show(&files, &old);
                     }
                     shown = Instant::now();
+                }
+                self.receive(false);
+                if self.quit {
+                    return Ok(());
+                }
+                if let Some(work) = self.queue.small() {
+                    self.work(camera, work, &mut TargetIndex::default())?;
                 }
             }
             let same = old.remove(&folder).unwrap_or_default() == files[before..];

@@ -14,7 +14,9 @@ dieser Seite unter „Windows lässt Futschi nicht an die Kamera“.
 
 Kurz nach dem Einschalten der Kamera kann das Lesen einer vollen Karte ein bis zwei Minuten dauern.
 Eine Karte, die Futschi schon kennt, erscheint sofort; Sie können sich also schon umsehen und
-auswählen. Herunterladen geht, sobald die Karte gelesen ist.
+auswählen. Andernfalls erscheinen Fotos und ihre Vorschaubilder, während die Ordner gelesen werden;
+zuvor kann die Kamera etwas Zeit brauchen, um einen Ordner aufzulisten. Herunterladen geht, sobald
+die Karte gelesen ist.
 
 ## Auswählen
 
