@@ -14,8 +14,9 @@ On the camera, set CONNECTION SETTING › CONNECTION MODE to **USB CARD READER**
 | Click, Shift+click  | Select, select a range                                                         |
 | Ctrl+A, Ctrl+D, Esc | Select all, select not downloaded, none                                        |
 | Double-click, Space | Large view                                                                     |
+| Right-click         | Start a forward or backward slideshow in the overview or large view             |
 | Arrow keys, Enter   | Move, select                                                                   |
-| Ctrl+,              | Settings: appearance, font size, language, folder, format and download order   |
+| Ctrl+,              | Settings: appearance, font size, language, folder, format, download order and slideshow interval |
 | F1                  | Help in the browser, from [help.en.md](help.en.md) or [help.de.md](help.de.md) |
 
 ## Supported cameras
@@ -144,6 +145,11 @@ Futschi's own files are in these folders:
 You can delete the cache while Futschi is closed. Your photos stay, but reading the card takes longer
 the next time. Photos and thumbnails appear as folders are read, though the camera may first take
 some time to list a folder. Downloading is available once the whole card has been read.
+
+Right-clicking a photo in the overview or large view opens forward and backward slideshow actions.
+They follow the overview's current filter and order, skip videos and stop after the last photo. Each
+interval starts after the full-size photo is loaded. Esc, closing the large view or an arrow key
+stops it. The settings offer 3, 5, 10 or 30 seconds, with 5 seconds remembered as the default.
 
 ## Building
 

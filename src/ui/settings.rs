@@ -4,7 +4,7 @@ use rune::{El, Tx, row, text};
 use rune_kit::{Dialog, Kit, SegmentedControl};
 
 use super::download_bar;
-use crate::settings::{DownloadOrder, FontSize, Language, Theme};
+use crate::settings::{DownloadOrder, FontSize, Language, SlideshowInterval, Theme};
 use crate::state::{App, Transfer};
 
 const THEMES: [Theme; 3] = [Theme::System, Theme::Light, Theme::Dark];
@@ -49,6 +49,15 @@ pub fn dialog(s: &App, k: &Kit, layer: &mut Vec<El>) {
         .on_pick(|s: &mut App, i, _: &mut Tx| s.set_download_order(DOWNLOAD_ORDERS[i]))
         .build(k)
         .disabled(busy);
+    let intervals =
+        SlideshowInterval::ALL.map(|interval| format!("{} {}", interval.seconds(), l.pick("seconds", "Sekunden")));
+    let interval =
+        SegmentedControl::new(&intervals, SlideshowInterval::ALL.iter().position(|i| *i == s.slideshow_interval))
+            .key("slideshow-interval")
+            .label(l.pick("Slideshow interval", "Diashow-Intervall"))
+            .fit()
+            .on_pick(|s: &mut App, i, _: &mut Tx| s.set_slideshow_interval(SlideshowInterval::ALL[i]))
+            .build(k);
     let body = rune::col()
         .w_full()
         .px(16.0)
@@ -59,7 +68,8 @@ pub fn dialog(s: &App, k: &Kit, layer: &mut Vec<El>) {
         .child(line(k, language, speak))
         .child(line(k, l.pick("Save photos to", "Fotos speichern in"), folder))
         .child(line(k, l.pick("Files to download", "Dateiformate"), format))
-        .child(line(k, l.pick("Download order", "Reihenfolge"), order));
+        .child(line(k, l.pick("Download order", "Reihenfolge"), order))
+        .child(line(k, l.pick("Slideshow interval", "Diashow-Intervall"), interval));
     Dialog::new("settings", l.pick("Settings", "Einstellungen"))
         .close_label(l.pick("Close", "Schließen"))
         .width(super::scaled(k, 520.0))

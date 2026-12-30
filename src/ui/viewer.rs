@@ -104,7 +104,15 @@ pub fn view(s: &App, window: (f32, f32)) -> El {
             None => el().w_full().grow(1.0),
         }
     };
-    let mut body = col().w_full().grow(1.0).min_h(0.0).child(body);
+    let mut body = col()
+        .w_full()
+        .grow(1.0)
+        .min_h(0.0)
+        .on_secondary_press({
+            let key = shot.key.clone();
+            move |s: &mut App, point, _| s.show_photo_menu(&key, point)
+        })
+        .child(body);
     if let Some(e) = failed {
         let sorry = format!("{}: {}", l.pick("No full-size view", "Keine große Ansicht"), e.get(l));
         body = body.child(pill(k).child(text(sorry).font(k.ty.body).color(k.c.danger.fg)));

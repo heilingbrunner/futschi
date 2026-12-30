@@ -14,7 +14,7 @@ use crate::camera::worker::{End, Event, Worker};
 use crate::lang::Lang;
 use crate::model::{RemoteFile, file};
 use crate::platform::LibraryFrom;
-use crate::settings::{DownloadOrder, FontSize, Language, Theme};
+use crate::settings::{DownloadOrder, FontSize, Language, SlideshowInterval, Theme};
 use crate::state::{App, Link, Transfer};
 
 const DAY: i64 = 86_400;
@@ -64,6 +64,14 @@ impl Window {
 
     fn key(&mut self, key: Key) {
         self.rt.key(KeyEvent { key, mods: Mods::default() });
+        self.rt.frame(1.0 / 60.0);
+    }
+
+    fn secondary(&mut self, name: &str) {
+        let e = self.rt.elements().into_iter().find(|e| e.key.as_deref() == Some(name)).unwrap();
+        let (x, y) = (e.rect[0] + e.rect[2] / 2.0, e.rect[1] + e.rect[3] / 2.0);
+        self.rt.secondary_down(x, y);
+        self.rt.secondary_up(x, y);
         self.rt.frame(1.0 / 60.0);
     }
 
@@ -179,6 +187,52 @@ fn keys_select_and_open() {
 }
 
 #[test]
+fn slideshow_moves_in_both_directions_and_skips_videos() {
+    let mut w = Window::open(card());
+    w.secondary(":1:C");
+    w.pick("Slideshow forward");
+    w.until("the full-size photo", |s| s.full_size().is_some());
+    assert_eq!(w.rt.state.viewed().unwrap().name, "C");
+    w.rt.state.finish_slideshow_interval();
+    w.until("the next photo", |s| s.viewed().is_some_and(|shot| shot.name == "B") && s.full_size().is_some());
+    assert!(w.rt.state.slideshow.is_some());
+    w.rt.state.finish_slideshow_interval();
+    w.until("the last photo", |s| s.viewed().is_some_and(|shot| shot.name == "A") && s.full_size().is_some());
+    w.rt.state.finish_slideshow_interval();
+    w.until("the end of the slideshow", |s| s.slideshow.is_none());
+
+    w.secondary("viewer");
+    w.pick("Slideshow backward");
+    w.until("the reverse slideshow", |s| s.slideshow.is_some() && s.full_size().is_some());
+    w.rt.state.finish_slideshow_interval();
+    w.until("the previous photo", |s| s.viewed().is_some_and(|shot| shot.name == "B") && s.full_size().is_some());
+    w.rt.state.finish_slideshow_interval();
+    w.until("the previous photo", |s| s.viewed().is_some_and(|shot| shot.name == "C") && s.full_size().is_some());
+    w.rt.state.finish_slideshow_interval();
+    w.until("videos to be skipped", |s| s.slideshow.is_none());
+    assert_eq!(w.rt.state.viewed().unwrap().name, "C");
+}
+
+#[test]
+fn slideshow_stops_on_navigation_and_closing() {
+    for stop in [Key::Left, Key::Up, Key::Escape] {
+        let mut w = Window::open(card());
+        w.secondary(":1:C");
+        w.pick("Slideshow forward");
+        w.until("the slideshow", |s| s.slideshow.is_some() && s.full_size().is_some());
+        w.key(stop);
+        assert!(w.rt.state.slideshow.is_none());
+    }
+
+    let mut w = Window::open(card());
+    w.secondary(":1:C");
+    w.pick("Slideshow forward");
+    w.until("the slideshow", |s| s.slideshow.is_some() && s.full_size().is_some());
+    w.rt.click("viewer-close");
+    assert!(w.rt.state.slideshow.is_none() && w.rt.state.viewer.is_none());
+}
+
+#[test]
 fn key_selects_everything_not_downloaded() {
     let mut w = Window::open(card());
     w.rt.click(":1:C");
@@ -288,6 +342,8 @@ fn settings_open_apply_and_close() {
     assert_eq!(w.rt.state.theme, Theme::Dark);
     w.pick("Light");
     assert_eq!(w.rt.state.theme, Theme::Light);
+    w.pick("10 seconds");
+    assert_eq!(w.rt.state.slideshow_interval, SlideshowInterval::Ten);
     // Keys don't reach the photos behind it, and Escape closes only the dialog.
     w.key(Key::Command('a'));
     assert!(w.selected().is_empty());

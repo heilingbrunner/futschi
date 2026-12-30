@@ -7,7 +7,7 @@ mod viewer;
 use std::cell::OnceCell;
 
 use rune::{Cx, El, Icon, col, el, icon, row, text};
-use rune_kit::{Button, ButtonVariant, Callout, Kit, Spinner, glyphs};
+use rune_kit::{Button, ButtonVariant, Callout, Kit, MenuItem, Spinner, context_menu, glyphs};
 
 use crate::lang::{Lang, Text};
 use crate::platform::LibraryFrom;
@@ -98,6 +98,19 @@ pub fn view(s: &App, cx: &mut Cx<App>) -> El {
     }
     let mut layer = Vec::new();
     settings::dialog(s, k, &mut layer);
+    let photo_menu = s.photo_menu.as_ref().map(|menu| menu.point);
+    let page = context_menu("photo-menu", page, photo_menu)
+        .label(l.pick("Slideshow", "Diashow"))
+        .item(
+            MenuItem::new(l.pick("Slideshow forward", "Diashow vorwärts"))
+                .on_select(|s: &mut App| s.start_slideshow(true)),
+        )
+        .item(
+            MenuItem::new(l.pick("Slideshow backward", "Diashow rückwärts"))
+                .on_select(|s: &mut App| s.start_slideshow(false)),
+        )
+        .on_close(|s: &mut App| s.photo_menu = None)
+        .build(k, &mut layer);
     page.children(layer)
 }
 
