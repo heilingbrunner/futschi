@@ -39,7 +39,6 @@ pub fn dialog(s: &App, k: &Kit, layer: &mut Vec<El>) {
         .fit()
         .on_pick(|s: &mut App, i, _: &mut Tx| s.set_font_size(FontSize::ALL[i]))
         .build(k);
-    let folder = download_bar::folder(s, k, "settings-folder", busy);
     let format = download_bar::format(s, k, "settings-format", busy);
     let orders = l.pick(["Oldest first", "Newest first"], ["Älteste zuerst", "Neueste zuerst"]);
     let order = SegmentedControl::new(&orders, DOWNLOAD_ORDERS.iter().position(|order| *order == s.download_order))
@@ -66,7 +65,6 @@ pub fn dialog(s: &App, k: &Kit, layer: &mut Vec<El>) {
         .child(line(k, appearance, theme))
         .child(line(k, font_size, size))
         .child(line(k, language, speak))
-        .child(line(k, l.pick("Save photos to", "Fotos speichern in"), folder))
         .child(line(k, l.pick("Files to download", "Dateiformate"), format))
         .child(line(k, l.pick("Download order", "Reihenfolge"), order))
         .child(line(k, l.pick("Slideshow interval", "Diashow-Intervall"), interval));

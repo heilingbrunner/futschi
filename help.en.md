@@ -31,9 +31,9 @@ already in the target folder.
 ## Downloading
 
 1. At the bottom left, choose the folder for your photos.
-2. Choose **RAW + JPEG**, only **JPEG** or only **RAW**. Photos that don't have the chosen format
-   are skipped; videos are always included.
-3. Choose whether to start with the oldest or newest photo.
+2. In the settings, choose **RAW + JPEG**, only **JPEG** or only **RAW**. Photos that don't have the
+   chosen format are skipped; videos are always included.
+3. In the settings, choose whether to start with the oldest or newest photo.
 4. Press **Download**.
 
 Existing files are never overwritten. If another photo has the same name, the new one is saved
@@ -68,12 +68,11 @@ On a Mac, use Cmd instead of Ctrl.
 ## Settings
 
 The gear at the top right opens the settings: light or dark appearance, the font size, German or
-English, the target folder, the files to download, whether downloads start with the oldest or newest
-photo and the slideshow interval (3, 5, 10 or 30 seconds; 5 by default). Every change applies at once
-and is remembered.
+English, the files to download, whether downloads start with the oldest or newest photo and the
+slideshow interval (3, 5, 10 or 30 seconds; 5 by default). Every change applies at once and is
+remembered.
 
-With large text in a small window, the file format is only in the settings, and the name of the camera
-appears when you point at the dot at the top left.
+The name of the camera appears when you point at the dot at the top left.
 
 ## Quitting
 

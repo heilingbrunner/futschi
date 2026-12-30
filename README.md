@@ -16,7 +16,7 @@ On the camera, set CONNECTION SETTING › CONNECTION MODE to **USB CARD READER**
 | Double-click, Space | Large view                                                                     |
 | Right-click         | Start a forward or backward slideshow in the overview or large view             |
 | Arrow keys, Enter   | Move, select                                                                   |
-| Ctrl+,              | Settings: appearance, font size, language, folder, format, download order and slideshow interval |
+| Ctrl+,              | Settings: appearance, font size, language, format, download order and slideshow interval |
 | F1                  | Help in the browser, from [help.en.md](help.en.md) or [help.de.md](help.de.md) |
 
 ## Supported cameras
@@ -121,8 +121,8 @@ is not known yet.
 ## Where files are stored
 
 Downloaded photos and videos go into the target folder, chosen at the bottom left of the window. Until
-you choose one, that is your Pictures folder. In the settings, choose whether downloads start with
-the oldest or newest photo.
+you choose one, that is your Pictures folder. In the settings, choose the file format and whether
+downloads start with the oldest or newest photo.
 
 Futschi keeps no list of what it has downloaded. It looks for files of the same name and size directly
 in the target folder, so a photo counts as new again when:
