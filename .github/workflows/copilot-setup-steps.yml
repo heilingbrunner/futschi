@@ -1,0 +1,27 @@
+# Prepares the machine on which Copilot works on an issue. GitHub looks for exactly this file and this job name.
+name: Copilot Setup Steps
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: [.github/workflows/copilot-setup-steps.yml]
+  pull_request:
+    paths: [.github/workflows/copilot-setup-steps.yml]
+
+jobs:
+  copilot-setup-steps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      # The same as in checks.yml, so that Copilot can run the checks itself.
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgphoto2-dev libclang-dev pkg-config libxkbcommon-dev libwayland-dev
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      # Downloads all dependencies now, because Copilot itself works behind a firewall.
+      - run: cargo test --locked --no-run

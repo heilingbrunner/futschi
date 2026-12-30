@@ -244,6 +244,24 @@ GitHub checks every push to `master` (`.github/workflows/checks.yml`) and builds
 To only try the build, untick **Make a draft release** in step 2; the files are then attached to the run.
 The macOS files are always only there. If a draft is no good, delete it and its tag, and start again.
 
+### Working on issues with agents
+
+Claude and Copilot can work on an issue on GitHub's servers. Both follow [CLAUDE.md](CLAUDE.md). Say in the
+issue what should happen and when it is done, and use only one of them per issue:
+
+|                 | Claude                                           | Copilot                                     |
+| --------------- | ------------------------------------------------ | ------------------------------------------- |
+| Start           | Write `@claude implement this` in the issue      | Choose **Copilot** under **Assignees**      |
+| Result          | A branch, and a link that makes the pull request | A draft pull request                        |
+| Checks          | Start with the pull request                      | Start with **Approve and run workflows**    |
+| Ask for changes | `@claude` in a comment on the pull request       | `@copilot` in a comment on the pull request |
+| Set up in       | `.github/workflows/claude.yml`                   | `.github/workflows/copilot-setup-steps.yml` |
+
+Claude only answers the owner of the repository. It needs the [Claude GitHub App](https://github.com/apps/claude)
+and the secret `CLAUDE_CODE_OAUTH_TOKEN`, which `claude setup-token` makes and which lasts a year.
+
+Neither has a camera, so before merging, try changes to how Futschi talks to it yourself.
+
 
 ## All opt-level Options in Cargo
 
