@@ -204,6 +204,10 @@ Start the scripts with `python3` as shown: if Git has checked them out with Wind
 don't start by themselves. The first build takes longer, because it also downloads libgphoto2 and
 compiles all dependencies.
 
+To also install the result, run the task **Install (Windows)** in VS Code. It builds in WSL, then copies
+futschi.exe with its DLLs and camera drivers into `.local\bin` in your user folder. After a build,
+`powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1` does only the copying.
+
 ### Installing with cargo
 
 `cargo install` installs for the system it runs on:

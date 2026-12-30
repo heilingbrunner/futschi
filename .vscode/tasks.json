@@ -174,9 +174,10 @@
     {
       "label": "Install (Windows)",
       "type": "process",
-      "command": "cargo",
-      "args": ["install", "--path", ".", "--root", "${userHome}/.local", "--target", "x86_64-pc-windows-gnullvm"],
-      "problemMatcher": "$rustc"
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/install-windows.ps1"],
+      "dependsOn": "Build release (Windows) - windows env",
+      "problemMatcher": []
     },
     {
       "label": "Run",
