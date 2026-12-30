@@ -102,6 +102,7 @@ fn finish(s: &App, k: &Kit, camera: El) -> El {
             .child(
                 Button::new(format!("{} ({})", l.pick("Select new", "Neue auswählen"), l.number(new)))
                     .variant(ButtonVariant::Neutral)
+                    .shortcut("cmd+d")
                     .help(l.pick(
                         "Select everything that is not in the target folder yet",
                         "Alles auswählen, was noch nicht im Zielordner ist",

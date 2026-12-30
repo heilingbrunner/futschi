@@ -158,6 +158,16 @@ fn keys_select_and_open() {
     assert_eq!(w.selected(), ["C"]);
 }
 
+#[test]
+fn key_selects_everything_not_downloaded() {
+    let mut w = Window::open(card());
+    w.rt.click(":1:C");
+    w.rt.click("download");
+    w.until("the download", |s| matches!(s.transfer, Transfer::Finished(..)));
+    w.key(Key::Command('d'));
+    assert_eq!(w.selected(), ["D", "B", "A"]);
+}
+
 /// After a click on a button the arrow keys still belong to the photos.
 #[test]
 fn a_click_leaves_the_keys_alone() {

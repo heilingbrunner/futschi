@@ -53,6 +53,7 @@ Videos can be downloaded but not played here.
 | Space | Open the large view | Close it |
 | Esc | Clear the selection | Close it |
 | Ctrl+A | Select all | |
+| Ctrl+D | Select everything not yet downloaded | |
 | Ctrl+, | Settings | |
 | F1 | This help | This help |
 

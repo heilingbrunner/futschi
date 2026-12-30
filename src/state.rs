@@ -769,6 +769,10 @@ impl App {
             self.select_all();
             return true;
         }
+        if command('d') {
+            self.select_new();
+            return true;
+        }
         if event.key == Key::Escape {
             self.clear_selection();
             self.dismiss();

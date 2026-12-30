@@ -55,6 +55,7 @@ Ausschnitt. Videos lassen sich herunterladen, aber hier nicht abspielen.
 | Leertaste | Große Ansicht öffnen | Schließen |
 | Esc | Auswahl aufheben | Schließen |
 | Strg+A | Alles auswählen | |
+| Strg+D | Alles auswählen, was noch nicht heruntergeladen wurde | |
 | Strg+, | Einstellungen | |
 | F1 | Diese Hilfe | Diese Hilfe |
 
