@@ -1,7 +1,7 @@
 //! The settings dialog. Every choice applies and is kept at once.
 
 use rune::{El, Tx, row, text};
-use rune_kit::{Dialog, Kit, SegmentedControl};
+use rune_kit::{Button, ButtonVariant, Dialog, Kit, SegmentedControl};
 
 use super::download_bar;
 use crate::settings::{DownloadOrder, FontSize, Language, SlideshowInterval, Theme};
@@ -57,6 +57,11 @@ pub fn dialog(s: &App, k: &Kit, layer: &mut Vec<El>) {
             .fit()
             .on_pick(|s: &mut App, i, _: &mut Tx| s.set_slideshow_interval(SlideshowInterval::ALL[i]))
             .build(k);
+    let clear_cache = Button::new(l.pick("Clear thumbnail cache", "Vorschaubild-Cache löschen"))
+        .variant(ButtonVariant::Neutral)
+        .on_press(|s: &mut App| s.clear_cache())
+        .build(k)
+        .key("clear-cache");
     let body = rune::col()
         .w_full()
         .px(16.0)
@@ -67,7 +72,8 @@ pub fn dialog(s: &App, k: &Kit, layer: &mut Vec<El>) {
         .child(line(k, language, speak))
         .child(line(k, l.pick("Files to download", "Dateiformate"), format))
         .child(line(k, l.pick("Download order", "Reihenfolge"), order))
-        .child(line(k, l.pick("Slideshow interval", "Diashow-Intervall"), interval));
+        .child(line(k, l.pick("Slideshow interval", "Diashow-Intervall"), interval))
+        .child(line(k, l.pick("Disk space", "Speicherplatz"), clear_cache));
     Dialog::new("settings", l.pick("Settings", "Einstellungen"))
         .close_label(l.pick("Close", "Schließen"))
         .width(super::scaled(k, 520.0))

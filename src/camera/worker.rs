@@ -35,6 +35,8 @@ pub enum Command {
     /// The photo open in the viewer; replaces the previous one.
     Preview(Arc<RemoteFile>),
     Download(Batch),
+    /// Deletes the thumbnails kept on this computer.
+    ClearCache,
     Quit,
 }
 
@@ -67,6 +69,7 @@ pub enum Event {
     FileProgress(u64),
     FileDone(Arc<RemoteFile>, Result<Saved, Text>),
     BatchDone(End),
+    CacheCleared(Result<(), Text>),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -229,6 +232,9 @@ impl Link {
             Command::Rest(files) => self.queue.rest.extend(files),
             Command::Preview(file) => self.queue.preview = Some(file),
             Command::Download(batch) => self.queue.start(batch),
+            Command::ClearCache => {
+                self.send(Event::CacheCleared(self.cache.clear().map_err(Into::into)));
+            }
             Command::Quit => self.quit = true,
         }
     }

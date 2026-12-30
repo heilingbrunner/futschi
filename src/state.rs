@@ -311,6 +311,16 @@ impl App {
             }
             Event::FileDone(file, result) => self.file_done(&file, result),
             Event::BatchDone(end) => self.batch_done(end),
+            Event::CacheCleared(result) => {
+                self.notice = Some(match result {
+                    Ok(()) => Text::new("Thumbnail cache cleared", "Vorschaubild-Cache gelöscht"),
+                    Err(e) => Text::because(
+                        "The thumbnail cache could not be cleared",
+                        "Der Vorschaubild-Cache konnte nicht gelöscht werden",
+                        e,
+                    ),
+                });
+            }
         }
     }
 
@@ -641,6 +651,10 @@ impl App {
     pub fn set_slideshow_interval(&mut self, interval: SlideshowInterval) {
         self.slideshow_interval = interval;
         self.save_settings();
+    }
+
+    pub fn clear_cache(&self) {
+        self.send(Command::ClearCache);
     }
 
     /// The language to show.

@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
 
@@ -19,12 +20,13 @@ struct Listing {
 pub struct ThumbCache {
     /// `None` keeps nothing.
     dir: Option<PathBuf>,
+    access: Arc<Mutex<()>>,
 }
 
 impl ThumbCache {
     pub fn new(dir: Option<PathBuf>) -> ThumbCache {
         let dir = dir.filter(|d| fs::create_dir_all(d).is_ok());
-        ThumbCache { dir }
+        ThumbCache { dir, access: Arc::new(Mutex::new(())) }
     }
 
     fn path(&self, file: &RemoteFile) -> Option<PathBuf> {
@@ -34,6 +36,7 @@ impl ThumbCache {
     }
 
     pub fn get(&self, file: &RemoteFile) -> Option<RawThumb> {
+        let _access = self.access.lock().ok()?;
         let mut jpeg = fs::read(self.path(file)?).ok()?;
         let orientation = jpeg.pop().filter(|o| (1..=8).contains(o))?;
         jpeg.starts_with(&[0xff, 0xd8]).then_some(RawThumb { jpeg, orientation })
@@ -41,8 +44,23 @@ impl ThumbCache {
 
     /// Best effort: a full disk only means asking the camera again.
     pub fn put(&self, file: &RemoteFile, thumb: &RawThumb) {
+        let Ok(_access) = self.access.lock() else { return };
         let Some(path) = self.path(file) else { return };
         replace(&path, &[&thumb.jpeg[..], &[thumb.orientation]].concat());
+    }
+
+    /// Deletes all thumbnails, while keeping the remembered card listing.
+    pub fn clear(&self) -> std::io::Result<()> {
+        let Ok(_access) = self.access.lock() else {
+            return Err(std::io::Error::other("thumbnail cache lock is poisoned"));
+        };
+        let Some(dir) = &self.dir else { return Ok(()) };
+        match fs::remove_dir_all(dir) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+        fs::create_dir_all(dir)
     }
 
     fn listing_path(&self) -> Option<PathBuf> {
@@ -101,5 +119,20 @@ mod tests {
         assert!(cache.listing("X-T5").is_empty());
         fs::write(dir.join("card.json"), b"{ nope").unwrap();
         assert!(cache.listing("X100V").is_empty());
+    }
+
+    #[test]
+    fn clears_thumbnails_but_keeps_the_card_listing() {
+        let dir = TempDir::new();
+        let cache = ThumbCache::new(Some(dir.join("thumbs")));
+        let files = vec![file("/1", "A.JPG", 10, 20)];
+        cache.put(&files[0], &RawThumb { jpeg: vec![0xff, 0xd8, 5], orientation: 8 });
+        cache.put_listing("X100V", &files);
+
+        cache.clear().unwrap();
+
+        assert_eq!(cache.get(&files[0]), None);
+        assert_eq!(cache.listing("X100V"), files);
+        assert!(dir.join("thumbs").is_dir());
     }
 }

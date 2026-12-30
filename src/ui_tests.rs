@@ -360,6 +360,26 @@ fn settings_open_apply_and_close() {
 }
 
 #[test]
+fn the_thumbnail_cache_can_be_cleared_in_settings() {
+    let kept = TempDir::new();
+    let cache = ThumbCache::new(Some(kept.join("thumbs")));
+    let files = vec![file("/1", "A.JPG", 10, NOON)];
+    cache.put(&files[0], &crate::thumb::RawThumb { jpeg: include_bytes!("camera/pixel.jpg").to_vec(), orientation: 1 });
+    cache.put_listing("Fujifilm X100V (simulated)", &files);
+    let mut w = Window::start(FakeCamera::with(Vec::new()), cache);
+    w.until("the list", |s| s.link == Link::Ready);
+
+    w.rt.click("settings-button");
+    w.rt.click("clear-cache");
+    w.until("the cache to clear", |s| {
+        s.notice.as_ref().is_some_and(|notice| notice.get(Lang::En) == "Thumbnail cache cleared")
+    });
+
+    assert!(w.rt.elements().iter().any(|e| e.key.as_deref() == Some("clear-cache")));
+    assert_eq!(ThumbCache::new(Some(kept.join("thumbs"))).get(&files[0]), None);
+}
+
+#[test]
 fn the_font_size_changes_at_once_and_fits() {
     let mut w = Window::open(card());
     let rect = |w: &Window, key: &str| w.rt.elements().iter().find(|e| e.key.as_deref() == Some(key)).unwrap().rect;
