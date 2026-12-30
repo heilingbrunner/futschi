@@ -12,7 +12,7 @@ On the camera, set CONNECTION SETTING › CONNECTION MODE to **USB CARD READER**
 | Key                 |                                                                                |
 | ------------------- | ------------------------------------------------------------------------------ |
 | Click, Shift+click  | Select, select a range                                                         |
-| Ctrl+A, Esc         | Select all, none                                                               |
+| Ctrl+A, Ctrl+D, Esc | Select all, select not downloaded, none                                        |
 | Double-click, Space | Large view                                                                     |
 | Arrow keys, Enter   | Move, select                                                                   |
 | Ctrl+,              | Settings: light or dark, font size, language, target folder, file format       |
