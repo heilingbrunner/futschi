@@ -33,7 +33,8 @@ already in the target folder.
 1. At the bottom left, choose the folder for your photos.
 2. Choose **RAW + JPEG**, only **JPEG** or only **RAW**. Photos that don't have the chosen format
    are skipped; videos are always included.
-3. Press **Download**.
+3. Choose whether to start with the oldest or newest photo.
+4. Press **Download**.
 
 Existing files are never overwritten. If another photo has the same name, the new one is saved
 with a number, such as `DSCF1234-1.JPG`. A download that is stopped or fails leaves no unfinished
@@ -61,7 +62,8 @@ On a Mac, use Cmd instead of Ctrl.
 ## Settings
 
 The gear at the top right opens the settings: light or dark appearance, the font size, German or
-English, the target folder and the files to download. Every change applies at once and is remembered.
+English, the target folder, the files to download and whether downloads start with the oldest or
+newest photo. Every change applies at once and is remembered.
 
 With large text in a small window, the file format is only in the settings, and the name of the camera
 appears when you point at the dot at the top left.

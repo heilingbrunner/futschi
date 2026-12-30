@@ -14,7 +14,7 @@ use crate::camera::worker::{End, Event, Worker};
 use crate::lang::Lang;
 use crate::model::{RemoteFile, file};
 use crate::platform::LibraryFrom;
-use crate::settings::{FontSize, Language, Theme};
+use crate::settings::{DownloadOrder, FontSize, Language, Theme};
 use crate::state::{App, Link, Transfer};
 
 const DAY: i64 = 86_400;
@@ -136,6 +136,22 @@ fn click_and_download() {
     assert_eq!(w.rt.state.downloaded.len(), 2);
     w.rt.click("dismiss");
     assert!(matches!(w.rt.state.transfer, Transfer::Idle));
+}
+
+#[test]
+fn download_order_is_a_setting() {
+    let mut w = Window::open(card());
+    w.key(Key::Command('a'));
+    w.rt.click("settings-button");
+    w.pick("Newest first");
+    assert_eq!(w.rt.state.download_order, DownloadOrder::Newest);
+    w.key(Key::Escape);
+    w.rt.click("download");
+    w.until("the newest photo", |s| {
+        matches!(&s.transfer, Transfer::Running(p) if p.current.as_ref().is_some_and(|(name, _)| name == "D.MOV"))
+    });
+    w.until("the download", |s| matches!(s.transfer, Transfer::Finished(..)));
+    assert_eq!(w.saved(), ["A.JPG", "A.RAF", "B.JPG", "C.JPG", "D.MOV"]);
 }
 
 #[test]

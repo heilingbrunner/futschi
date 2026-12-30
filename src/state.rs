@@ -16,7 +16,7 @@ use crate::download::{Saved, TargetIndex};
 use crate::lang::{Lang, Text};
 use crate::model::{self, Day, Format, RemoteFile, Shot};
 use crate::platform::LibraryFrom;
-use crate::settings::{FontSize, Language, Settings, Theme};
+use crate::settings::{DownloadOrder, FontSize, Language, Settings, Theme};
 
 /// Thumbnails kept in memory; beyond this the longest unseen go.
 const MAX_THUMBS: usize = 4000;
@@ -141,6 +141,7 @@ pub struct App {
     pub theme: Theme,
     pub language: Language,
     pub font_size: FontSize,
+    pub download_order: DownloadOrder,
     /// What the desktop speaks.
     pub system: Lang,
     pub library_from: LibraryFrom,
@@ -189,6 +190,7 @@ impl App {
             theme: saved.theme,
             language: saved.language,
             font_size: saved.font_size,
+            download_order: saved.download_order,
             system: Lang::default(),
             library_from: crate::platform::library_from(),
             settings_open: false,
@@ -562,12 +564,12 @@ impl App {
         if !self.can_download() {
             return;
         }
-        // Oldest first, as they were taken.
-        let files: Vec<_> = self
-            .shots
-            .iter()
-            .rev()
-            .filter(|s| self.selected.contains(&s.key))
+        let mut shots: Vec<_> = self.wanted().collect();
+        if self.download_order == DownloadOrder::Oldest {
+            shots.reverse();
+        }
+        let files: Vec<_> = shots
+            .into_iter()
             .flat_map(|s| s.files(self.format))
             .filter(|f| !self.index.contains(f))
             .cloned()
@@ -614,6 +616,11 @@ impl App {
 
     pub fn set_font_size(&mut self, size: FontSize) {
         self.font_size = size;
+        self.save_settings();
+    }
+
+    pub fn set_download_order(&mut self, order: DownloadOrder) {
+        self.download_order = order;
         self.save_settings();
     }
 
@@ -664,6 +671,7 @@ impl App {
             theme: self.theme,
             language: self.language,
             font_size: self.font_size,
+            download_order: self.download_order,
         };
         if let Err(e) = settings.save(path) {
             self.notice = Some(Text::because(

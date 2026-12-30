@@ -81,6 +81,14 @@ impl FontSize {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DownloadOrder {
+    #[default]
+    Oldest,
+    Newest,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -89,6 +97,7 @@ pub struct Settings {
     pub theme: Theme,
     pub language: Language,
     pub font_size: FontSize,
+    pub download_order: DownloadOrder,
 }
 
 impl Settings {
@@ -127,6 +136,7 @@ mod tests {
             theme: Theme::Dark,
             language: Language::German,
             font_size: FontSize::Large,
+            download_order: DownloadOrder::Newest,
         };
         s.save(&path).unwrap();
         assert_eq!(Settings::load(&path), s);

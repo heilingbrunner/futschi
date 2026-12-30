@@ -34,7 +34,8 @@ Häkchen bedeutet, dass es schon im Zielordner ist.
 1. Wählen Sie unten links den Ordner für Ihre Fotos.
 2. Wählen Sie **RAW + JPEG**, nur **JPEG** oder nur **RAW**. Fotos, die es im gewählten Format nicht
    gibt, werden übersprungen; Videos sind immer dabei.
-3. Klicken Sie auf **Herunterladen**.
+3. Wählen Sie, ob das älteste oder neueste Foto zuerst heruntergeladen wird.
+4. Klicken Sie auf **Herunterladen**.
 
 Vorhandene Dateien werden nie überschrieben. Hat ein anderes Foto denselben Namen, wird das neue mit
 einer Nummer gespeichert, zum Beispiel `DSCF1234-1.JPG`. Wird das Herunterladen abgebrochen oder
@@ -63,8 +64,8 @@ Auf dem Mac nehmen Sie Cmd statt Strg.
 ## Einstellungen
 
 Das Zahnrad oben rechts öffnet die Einstellungen: helle oder dunkle Darstellung, die
-Schriftgröße, Deutsch oder Englisch, den Zielordner und die Dateiformate. Jede Änderung gilt sofort
-und bleibt gespeichert.
+Schriftgröße, Deutsch oder Englisch, den Zielordner, die Dateiformate und ob beim Herunterladen das
+älteste oder neueste Foto zuerst kommt. Jede Änderung gilt sofort und bleibt gespeichert.
 
 Bei großer Schrift in einem kleinen Fenster stehen die Dateiformate nur in den Einstellungen, und der
 Name der Kamera erscheint, wenn Sie auf den Punkt oben links zeigen.
