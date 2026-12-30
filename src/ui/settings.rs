@@ -4,11 +4,12 @@ use rune::{El, Tx, row, text};
 use rune_kit::{Dialog, Kit, SegmentedControl};
 
 use super::download_bar;
-use crate::settings::{FontSize, Language, Theme};
+use crate::settings::{DownloadOrder, FontSize, Language, Theme};
 use crate::state::{App, Transfer};
 
 const THEMES: [Theme; 3] = [Theme::System, Theme::Light, Theme::Dark];
 const LANGUAGES: [Language; 3] = [Language::System, Language::German, Language::English];
+const DOWNLOAD_ORDERS: [DownloadOrder; 2] = [DownloadOrder::Oldest, DownloadOrder::Newest];
 
 pub fn dialog(s: &App, k: &Kit, layer: &mut Vec<El>) {
     // What a running download uses must not change under it.
@@ -40,6 +41,14 @@ pub fn dialog(s: &App, k: &Kit, layer: &mut Vec<El>) {
         .build(k);
     let folder = download_bar::folder(s, k, "settings-folder", busy);
     let format = download_bar::format(s, k, "settings-format", busy);
+    let orders = l.pick(["Oldest first", "Newest first"], ["Älteste zuerst", "Neueste zuerst"]);
+    let order = SegmentedControl::new(&orders, DOWNLOAD_ORDERS.iter().position(|order| *order == s.download_order))
+        .key("download-order")
+        .label(l.pick("Download order", "Reihenfolge"))
+        .fit()
+        .on_pick(|s: &mut App, i, _: &mut Tx| s.set_download_order(DOWNLOAD_ORDERS[i]))
+        .build(k)
+        .disabled(busy);
     let body = rune::col()
         .w_full()
         .px(16.0)
@@ -49,7 +58,8 @@ pub fn dialog(s: &App, k: &Kit, layer: &mut Vec<El>) {
         .child(line(k, font_size, size))
         .child(line(k, language, speak))
         .child(line(k, l.pick("Save photos to", "Fotos speichern in"), folder))
-        .child(line(k, l.pick("Files to download", "Dateiformate"), format));
+        .child(line(k, l.pick("Files to download", "Dateiformate"), format))
+        .child(line(k, l.pick("Download order", "Reihenfolge"), order));
     Dialog::new("settings", l.pick("Settings", "Einstellungen"))
         .close_label(l.pick("Close", "Schließen"))
         .width(super::scaled(k, 520.0))
