@@ -47,6 +47,12 @@ Sie können noch einmal auf **Herunterladen** klicken.
 Ein Doppelklick zeigt ein Foto groß. Das Mausrad vergrößert und verkleinert, Ziehen verschiebt den
 Ausschnitt. Videos lassen sich herunterladen, aber hier nicht abspielen.
 
+Klicken Sie ein Foto in der Übersicht oder der großen Ansicht mit der rechten Maustaste an, um
+**Diashow vorwärts** oder **Diashow rückwärts** zu starten. Die Diashow folgt der Reihenfolge und dem
+aktuellen Filter der Übersicht, überspringt Videos und hält nach dem letzten Foto an. Das Intervall
+beginnt erst, wenn das große Foto geladen ist. Esc, das Schließen der großen Ansicht oder eine
+Pfeiltaste beenden die Diashow.
+
 ## Tastatur
 
 | Taste | In der Übersicht | In der großen Ansicht |
@@ -65,8 +71,9 @@ Auf dem Mac nehmen Sie Cmd statt Strg.
 ## Einstellungen
 
 Das Zahnrad oben rechts öffnet die Einstellungen: helle oder dunkle Darstellung, die
-Schriftgröße, Deutsch oder Englisch, den Zielordner, die Dateiformate und ob beim Herunterladen das
-älteste oder neueste Foto zuerst kommt. Jede Änderung gilt sofort und bleibt gespeichert.
+Schriftgröße, Deutsch oder Englisch, den Zielordner, die Dateiformate, ob beim Herunterladen das
+älteste oder neueste Foto zuerst kommt und das Diashow-Intervall (3, 5, 10 oder 30 Sekunden;
+standardmäßig 5). Jede Änderung gilt sofort und bleibt gespeichert.
 
 Bei großer Schrift in einem kleinen Fenster stehen die Dateiformate nur in den Einstellungen, und der
 Name der Kamera erscheint, wenn Sie auf den Punkt oben links zeigen.

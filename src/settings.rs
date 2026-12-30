@@ -89,6 +89,30 @@ pub enum DownloadOrder {
     Newest,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SlideshowInterval {
+    Three,
+    #[default]
+    Five,
+    Ten,
+    Thirty,
+}
+
+impl SlideshowInterval {
+    pub const ALL: [SlideshowInterval; 4] =
+        [SlideshowInterval::Three, SlideshowInterval::Five, SlideshowInterval::Ten, SlideshowInterval::Thirty];
+
+    pub fn seconds(self) -> u64 {
+        match self {
+            SlideshowInterval::Three => 3,
+            SlideshowInterval::Five => 5,
+            SlideshowInterval::Ten => 10,
+            SlideshowInterval::Thirty => 30,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -98,6 +122,7 @@ pub struct Settings {
     pub language: Language,
     pub font_size: FontSize,
     pub download_order: DownloadOrder,
+    pub slideshow_interval: SlideshowInterval,
 }
 
 impl Settings {
@@ -137,6 +162,7 @@ mod tests {
             language: Language::German,
             font_size: FontSize::Large,
             download_order: DownloadOrder::Newest,
+            slideshow_interval: SlideshowInterval::Thirty,
         };
         s.save(&path).unwrap();
         assert_eq!(Settings::load(&path), s);

@@ -6,9 +6,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use rune::{Key, KeyEvent, Pixels, Tx, Waker};
+use rune::{Key, KeyEvent, Pixels, PointerPress, Tx, Waker};
 use rune_kit::ZoomPan;
 
 use crate::camera::worker::{Batch, Command, End, Event, Worker};
@@ -16,7 +16,7 @@ use crate::download::{Saved, TargetIndex};
 use crate::lang::{Lang, Text};
 use crate::model::{self, Day, Format, RemoteFile, Shot};
 use crate::platform::LibraryFrom;
-use crate::settings::{DownloadOrder, FontSize, Language, Settings, Theme};
+use crate::settings::{DownloadOrder, FontSize, Language, Settings, SlideshowInterval, Theme};
 
 /// Thumbnails kept in memory; beyond this the longest unseen go.
 const MAX_THUMBS: usize = 4000;
@@ -67,6 +67,17 @@ pub struct Viewer {
     pub key: String,
     pub zoom: ZoomPan,
     pub error: Option<Text>,
+}
+
+pub struct PhotoMenu {
+    pub key: String,
+    pub point: PointerPress,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Slideshow {
+    forward: bool,
+    until: Option<Instant>,
 }
 
 #[derive(Debug, Default)]
@@ -142,6 +153,7 @@ pub struct App {
     pub language: Language,
     pub font_size: FontSize,
     pub download_order: DownloadOrder,
+    pub slideshow_interval: SlideshowInterval,
     /// What the desktop speaks.
     pub system: Lang,
     pub library_from: LibraryFrom,
@@ -150,6 +162,8 @@ pub struct App {
     pub help_dir: PathBuf,
     pub thumbs: HashMap<String, Thumb>,
     pub viewer: Option<Viewer>,
+    pub photo_menu: Option<PhotoMenu>,
+    pub slideshow: Option<Slideshow>,
     /// Takes zoom events that arrive after the viewer closed.
     pub idle_zoom: ZoomPan,
     pub previews: Vec<(String, rune::Image)>,
@@ -191,12 +205,15 @@ impl App {
             language: saved.language,
             font_size: saved.font_size,
             download_order: saved.download_order,
+            slideshow_interval: saved.slideshow_interval,
             system: Lang::default(),
             library_from: crate::platform::library_from(),
             settings_open: false,
             help_dir: crate::platform::cache_dir(),
             thumbs: HashMap::new(),
             viewer: None,
+            photo_menu: None,
+            slideshow: None,
             idle_zoom: ZoomPan::new(),
             previews: Vec::new(),
             transfer: Transfer::Idle,
@@ -259,6 +276,7 @@ impl App {
         // Decoding a full-size picture wakes the window but sends nothing.
         let decoded = self.previews.iter().filter(|(_, image)| image.is_ready()).count();
         changed |= std::mem::replace(&mut self.decoded, decoded) != decoded;
+        changed |= self.tick_slideshow();
         changed
     }
 
@@ -620,6 +638,11 @@ impl App {
         self.save_settings();
     }
 
+    pub fn set_slideshow_interval(&mut self, interval: SlideshowInterval) {
+        self.slideshow_interval = interval;
+        self.save_settings();
+    }
+
     /// The language to show.
     pub fn lang(&self) -> Lang {
         self.language.lang(self.system)
@@ -668,6 +691,7 @@ impl App {
             language: self.language,
             font_size: self.font_size,
             download_order: self.download_order,
+            slideshow_interval: self.slideshow_interval,
         };
         if let Err(e) = settings.save(path) {
             self.notice = Some(Text::because(
@@ -695,6 +719,63 @@ impl App {
         self.cursor = Some(key.to_owned());
         self.viewer = Some(Viewer { key: key.to_owned(), zoom: ZoomPan::new(), error: None });
         self.request_preview();
+    }
+
+    pub fn show_photo_menu(&mut self, key: &str, point: PointerPress) {
+        self.photo_menu = self
+            .shots
+            .iter()
+            .any(|shot| shot.key == key && !shot.is_video())
+            .then(|| PhotoMenu { key: key.to_owned(), point });
+    }
+
+    pub fn start_slideshow(&mut self, forward: bool) {
+        let Some(menu) = self.photo_menu.take() else { return };
+        self.open(&menu.key);
+        self.slideshow = Some(Slideshow { forward, until: None });
+    }
+
+    pub fn stop_slideshow(&mut self) {
+        self.slideshow = None;
+    }
+
+    fn tick_slideshow(&mut self) -> bool {
+        let Some(slideshow) = self.slideshow else { return false };
+        if self.viewer.is_none() {
+            self.slideshow = None;
+            return true;
+        }
+        if self.full_size().is_none() {
+            return false;
+        }
+        if let Some(until) = slideshow.until {
+            if until > Instant::now() {
+                return false;
+            }
+            let key = self.next_photo(slideshow.forward);
+            if let Some(key) = key {
+                self.open(&key);
+                if let Some(slideshow) = &mut self.slideshow {
+                    slideshow.until = None;
+                }
+            } else {
+                self.slideshow = None;
+            }
+            return true;
+        }
+        let delay = Duration::from_secs(self.slideshow_interval.seconds());
+        let until = Instant::now() + delay;
+        if let Some(slideshow) = &mut self.slideshow {
+            slideshow.until = Some(until);
+        }
+        if let Some(waker) = &self.waker {
+            let waker = waker.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(delay);
+                waker();
+            });
+        }
+        false
     }
 
     pub fn viewed(&self) -> Option<&Shot> {
@@ -737,6 +818,27 @@ impl App {
         }
     }
 
+    fn next_photo(&self, forward: bool) -> Option<String> {
+        let (place, count) = self.place()?;
+        let mut at = if forward { place } else { place.wrapping_sub(2) };
+        while at < count {
+            let key = self.shown().nth(at)?;
+            let shot = &self.shots[key];
+            if !shot.is_video() {
+                return Some(shot.key.clone());
+            }
+            at = if forward { at + 1 } else { at.wrapping_sub(1) };
+        }
+        None
+    }
+
+    #[cfg(test)]
+    pub fn finish_slideshow_interval(&mut self) {
+        if let Some(slideshow) = &mut self.slideshow {
+            slideshow.until = Some(Instant::now());
+        }
+    }
+
     // Keys
 
     pub fn key(&mut self, event: &KeyEvent, tx: &mut Tx) -> bool {
@@ -753,8 +855,15 @@ impl App {
         if self.viewer.is_some() {
             match event.key {
                 Key::Escape => self.close(tx),
-                Key::Left => self.step(false),
-                Key::Right => self.step(true),
+                Key::Left => {
+                    self.stop_slideshow();
+                    self.step(false);
+                }
+                Key::Right => {
+                    self.stop_slideshow();
+                    self.step(true);
+                }
+                Key::Up | Key::Down => self.stop_slideshow(),
                 Key::Enter => {
                     if let Some(key) = self.viewer.as_ref().map(|v| v.key.clone()) {
                         self.click(&key, false);
@@ -805,6 +914,7 @@ impl App {
     }
 
     pub fn close(&mut self, tx: &mut Tx) {
+        self.stop_slideshow();
         self.viewer = None;
         if let Some(cursor) = &self.cursor {
             tx.scroll_into_view(cursor.clone());

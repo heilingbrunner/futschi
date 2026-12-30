@@ -45,6 +45,11 @@ file, and what is missing stays selected, so you can press **Download** again.
 Double-click a photo to see it large. Turn the mouse wheel to zoom and drag to move around.
 Videos can be downloaded but not played here.
 
+Right-click a photo in the overview or in the large view to start **Slideshow forward** or
+**Slideshow backward**. The slideshow follows the order and current filter of the overview, skips
+videos and stops after the last photo. The interval starts only when the full-size photo has loaded.
+Esc, closing the large view or an arrow key stops the slideshow.
+
 ## Keyboard
 
 | Key | In the overview | In the large view |
@@ -63,8 +68,9 @@ On a Mac, use Cmd instead of Ctrl.
 ## Settings
 
 The gear at the top right opens the settings: light or dark appearance, the font size, German or
-English, the target folder, the files to download and whether downloads start with the oldest or
-newest photo. Every change applies at once and is remembered.
+English, the target folder, the files to download, whether downloads start with the oldest or newest
+photo and the slideshow interval (3, 5, 10 or 30 seconds; 5 by default). Every change applies at once
+and is remembered.
 
 With large text in a small window, the file format is only in the settings, and the name of the camera
 appears when you point at the dot at the top left.

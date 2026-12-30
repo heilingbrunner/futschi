@@ -144,6 +144,10 @@ fn tile(s: &App, k: &Kit, shot: &Shot, w: f32, h: f32) -> El {
         .cursor(Cursor::Pointer)
         .on_press(move |s: &mut App, tx: &mut Tx| s.click(&click, tx.mods().shift))
         .on_double_press(move |s: &mut App| s.open(&open))
+        .on_secondary_press({
+            let key = shot.key.clone();
+            move |s: &mut App, point, _| s.show_photo_menu(&key, point)
+        })
         // After on_press, which would make it a button.
         .role("gridcell")
         .label(shot.name.clone())
