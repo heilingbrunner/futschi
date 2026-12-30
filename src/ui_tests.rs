@@ -12,7 +12,7 @@ use crate::cache::ThumbCache;
 use crate::camera::fake::{FakeCamera, FakeConnector, TempDir};
 use crate::camera::worker::{End, Event, Worker};
 use crate::lang::Lang;
-use crate::model::{RemoteFile, file};
+use crate::model::{Format, RemoteFile, file};
 use crate::platform::LibraryFrom;
 use crate::settings::{DownloadOrder, FontSize, Language, SlideshowInterval, Theme};
 use crate::state::{App, Link, Transfer};
@@ -336,8 +336,14 @@ fn an_unknown_card_shows_thumbnails_while_its_folder_is_read() {
 #[test]
 fn settings_open_apply_and_close() {
     let mut w = Window::open(card());
+    assert!(w.rt.elements().iter().any(|e| e.key.as_deref() == Some("folder")));
+    assert!(!w.rt.elements().iter().any(|e| e.key.as_deref() == Some("format")));
     w.rt.click("settings-button");
     assert!(w.rt.state.settings_open);
+    assert!(w.rt.elements().iter().any(|e| e.key.as_deref() == Some("settings-format")));
+    assert!(!w.rt.elements().iter().any(|e| e.key.as_deref() == Some("settings-folder")));
+    w.pick("JPEG");
+    assert_eq!(w.rt.state.format, Format::Jpeg);
     w.pick("Dark");
     assert_eq!(w.rt.state.theme, Theme::Dark);
     w.pick("Light");

@@ -92,7 +92,7 @@ pub fn view(s: &App, cx: &mut Cx<App>) -> El {
     if let Some(banner) = banner(s, k) {
         page = page.child(banner);
     }
-    page = page.child(body).child(download_bar::view(s, k, size.0));
+    page = page.child(body).child(download_bar::view(s, k));
     if s.viewer.is_some() {
         page = page.child(viewer::view(s, size));
     }
