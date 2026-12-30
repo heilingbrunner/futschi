@@ -140,8 +140,9 @@ Futschi's own files are in these folders:
 | macOS   | `~/Library/Application Support/futschi` | `~/Library/Caches/futschi`             |
 | Windows | `%APPDATA%\futschi`                     | `%LOCALAPPDATA%\futschi`               |
 
-You can delete the cache while Futschi is closed. Your photos stay, but reading the card takes longer
-the next time.
+The **Settings › History** tab clears the saved list of files on the camera without deleting photos
+or thumbnails. Futschi reads the card again the next time. You can also delete the cache while
+Futschi is closed.
 
 ## Building
 

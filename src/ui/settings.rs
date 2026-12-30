@@ -1,7 +1,7 @@
 //! The settings dialog. Every choice applies and is kept at once.
 
 use rune::{El, Tx, row, text};
-use rune_kit::{Dialog, Kit, SegmentedControl};
+use rune_kit::{Button, ButtonVariant, Dialog, Kit, SegmentedControl};
 
 use super::download_bar;
 use crate::settings::{FontSize, Language, Theme};
@@ -40,16 +40,37 @@ pub fn dialog(s: &App, k: &Kit, layer: &mut Vec<El>) {
         .build(k);
     let folder = download_bar::folder(s, k, "settings-folder", busy);
     let format = download_bar::format(s, k, "settings-format", busy);
-    let body = rune::col()
+    let tabs = l.pick(["General", "History"], ["Allgemein", "Verlauf"]);
+    let tab = SegmentedControl::new(&tabs, Some(s.settings_history as usize))
+        .key("settings-tabs")
+        .fit()
+        .on_pick(|s: &mut App, i, _: &mut Tx| s.settings_history = i == 1)
+        .build(k);
+    let general = rune::col()
+        .key("settings-general")
         .w_full()
-        .px(16.0)
-        .pb(16.0)
         .gap(16.0)
         .child(line(k, appearance, theme))
         .child(line(k, font_size, size))
         .child(line(k, language, speak))
         .child(line(k, l.pick("Save photos to", "Fotos speichern in"), folder))
         .child(line(k, l.pick("Files to download", "Dateiformate"), format));
+    let history = rune::col()
+        .key("settings-history")
+        .w_full()
+        .gap(16.0)
+        .child(text(l.pick(
+            "This is the saved list of files on the camera. Clearing it makes Futschi read the card again next time; it does not delete photos.",
+            "Dies ist die gespeicherte Dateiliste der Kamera. Beim Leeren liest Futschi die Karte beim nächsten Mal erneut ein; Fotos werden nicht gelöscht.",
+        )).font(k.ty.body).color(k.c.text_base))
+        .child(
+            Button::new(l.pick("Clear", "Leeren"))
+                .variant(ButtonVariant::Danger)
+                .on_press(|s: &mut App| s.clear_listing())
+                .build(k),
+        );
+    let content = if s.settings_history { history } else { general };
+    let body = rune::col().w_full().px(16.0).pb(16.0).gap(16.0).child(tab).child(content);
     Dialog::new("settings", l.pick("Settings", "Einstellungen"))
         .close_label(l.pick("Close", "Schließen"))
         .width(super::scaled(k, 520.0))

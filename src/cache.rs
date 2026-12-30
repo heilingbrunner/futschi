@@ -61,6 +61,12 @@ impl ThumbCache {
             replace(&path, &data);
         }
     }
+
+    pub fn clear_listing(&self) {
+        if let Some(path) = self.listing_path() {
+            let _ = fs::remove_file(path);
+        }
+    }
 }
 
 /// Never leaves half a file under the real name.
@@ -101,5 +107,21 @@ mod tests {
         assert!(cache.listing("X-T5").is_empty());
         fs::write(dir.join("card.json"), b"{ nope").unwrap();
         assert!(cache.listing("X100V").is_empty());
+    }
+
+    #[test]
+    fn clearing_the_listing_keeps_thumbnails() {
+        let dir = TempDir::new();
+        let cache = ThumbCache::new(Some(dir.join("thumbs")));
+        let photo = file("/1", "A.JPG", 10, 20);
+        let thumb = RawThumb { jpeg: vec![0xff, 0xd8, 5], orientation: 8 };
+        cache.put(&photo, &thumb);
+        cache.put_listing("X100V", std::slice::from_ref(&photo));
+
+        cache.clear_listing();
+
+        assert!(cache.listing("X100V").is_empty());
+        assert_eq!(cache.get(&photo), Some(thumb));
+        assert!(!dir.join("card.json").exists());
     }
 }

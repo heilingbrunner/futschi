@@ -35,6 +35,7 @@ pub enum Command {
     /// The photo open in the viewer; replaces the previous one.
     Preview(Arc<RemoteFile>),
     Download(Batch),
+    ClearListing,
     Quit,
 }
 
@@ -229,6 +230,10 @@ impl Link {
             Command::Rest(files) => self.queue.rest.extend(files),
             Command::Preview(file) => self.queue.preview = Some(file),
             Command::Download(batch) => self.queue.start(batch),
+            Command::ClearListing => {
+                self.cache.clear_listing();
+                self.last = None;
+            }
             Command::Quit => self.quit = true,
         }
     }

@@ -256,6 +256,28 @@ fn settings_open_apply_and_close() {
 }
 
 #[test]
+fn settings_can_clear_only_the_saved_camera_listing() {
+    let cache_dir = TempDir::new();
+    let cache = ThumbCache::new(Some(cache_dir.join("thumbs")));
+    let photo = card()[0].clone();
+    let thumb = crate::thumb::RawThumb { jpeg: vec![0xff, 0xd8, 5], orientation: 1 };
+    cache.put(&photo, &thumb);
+    cache.put_listing("Fujifilm X100V (simulated)", &card());
+    let mut w = Window::start(FakeCamera::with(card()), cache.clone());
+    w.until("the list", |s| s.link == Link::Ready);
+    fs::write(w.dir.join("keep.txt"), b"keep").unwrap();
+
+    w.rt.click("settings-button");
+    w.pick("History");
+    w.pick("Clear");
+    w.until("the listing cache to clear", |_| !cache_dir.join("card.json").exists());
+
+    assert!(cache.listing("Fujifilm X100V (simulated)").is_empty());
+    assert_eq!(cache.get(&photo), Some(thumb));
+    assert_eq!(fs::read(w.dir.join("keep.txt")).unwrap(), b"keep");
+}
+
+#[test]
 fn the_font_size_changes_at_once_and_fits() {
     let mut w = Window::open(card());
     let rect = |w: &Window, key: &str| w.rt.elements().iter().find(|e| e.key.as_deref() == Some(key)).unwrap().rect;

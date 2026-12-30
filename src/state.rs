@@ -145,6 +145,7 @@ pub struct App {
     pub system: Lang,
     pub library_from: LibraryFrom,
     pub settings_open: bool,
+    pub settings_history: bool,
     /// Where the manual is written before the browser opens it.
     pub help_dir: PathBuf,
     pub thumbs: HashMap<String, Thumb>,
@@ -192,6 +193,7 @@ impl App {
             system: Lang::default(),
             library_from: crate::platform::library_from(),
             settings_open: false,
+            settings_history: false,
             help_dir: crate::platform::cache_dir(),
             thumbs: HashMap::new(),
             viewer: None,
@@ -599,6 +601,10 @@ impl App {
         self.refresh();
         self.scan();
         self.save_settings();
+    }
+
+    pub fn clear_listing(&self) {
+        self.send(Command::ClearListing);
     }
 
     pub fn set_theme(&mut self, theme: Theme, tx: &mut Tx) {
