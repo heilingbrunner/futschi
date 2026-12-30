@@ -568,12 +568,8 @@ impl App {
         if self.download_order == DownloadOrder::Oldest {
             shots.reverse();
         }
-        let files: Vec<_> = shots
-            .into_iter()
-            .flat_map(|s| s.files(self.format))
-            .filter(|f| !self.index.contains(f))
-            .cloned()
-            .collect();
+        let files: Vec<_> =
+            shots.into_iter().flat_map(|s| s.files(self.format)).filter(|f| !self.index.contains(f)).cloned().collect();
         let progress =
             Progress { files: files.len(), bytes: files.iter().map(|f| f.size).sum(), ..Progress::default() };
         let cancel = progress.cancel.clone();

@@ -140,16 +140,20 @@ fn click_and_download() {
 
 #[test]
 fn download_order_is_a_setting() {
-    let mut w = Window::open(card());
+    let mut camera = FakeCamera::with(card());
+    camera.slow = true;
+    let mut w = Window::start(camera, ThumbCache::new(None));
+    w.until("the list", |s| s.link == Link::Ready);
     w.key(Key::Command('a'));
     w.rt.click("settings-button");
     w.pick("Newest first");
     assert_eq!(w.rt.state.download_order, DownloadOrder::Newest);
     w.key(Key::Escape);
     w.rt.click("download");
-    w.until("the newest photo", |s| {
-        matches!(&s.transfer, Transfer::Running(p) if p.current.as_ref().is_some_and(|(name, _)| name == "D.MOV"))
-    });
+    w.until(
+        "the newest photo",
+        |s| matches!(&s.transfer, Transfer::Running(p) if p.current.as_ref().is_some_and(|(name, _)| name == "D.MOV")),
+    );
     w.until("the download", |s| matches!(s.transfer, Transfer::Finished(..)));
     assert_eq!(w.saved(), ["A.JPG", "A.RAF", "B.JPG", "C.JPG", "D.MOV"]);
 }

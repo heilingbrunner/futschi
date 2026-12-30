@@ -42,16 +42,13 @@ pub fn dialog(s: &App, k: &Kit, layer: &mut Vec<El>) {
     let folder = download_bar::folder(s, k, "settings-folder", busy);
     let format = download_bar::format(s, k, "settings-format", busy);
     let orders = l.pick(["Oldest first", "Newest first"], ["Älteste zuerst", "Neueste zuerst"]);
-    let order = SegmentedControl::new(
-        &orders,
-        DOWNLOAD_ORDERS.iter().position(|order| *order == s.download_order),
-    )
-    .key("download-order")
-    .label(l.pick("Download order", "Reihenfolge"))
-    .fit()
-    .on_pick(|s: &mut App, i, _: &mut Tx| s.set_download_order(DOWNLOAD_ORDERS[i]))
-    .build(k)
-    .disabled(busy);
+    let order = SegmentedControl::new(&orders, DOWNLOAD_ORDERS.iter().position(|order| *order == s.download_order))
+        .key("download-order")
+        .label(l.pick("Download order", "Reihenfolge"))
+        .fit()
+        .on_pick(|s: &mut App, i, _: &mut Tx| s.set_download_order(DOWNLOAD_ORDERS[i]))
+        .build(k)
+        .disabled(busy);
     let body = rune::col()
         .w_full()
         .px(16.0)
