@@ -16,7 +16,7 @@ On the camera, set CONNECTION SETTING › CONNECTION MODE to **USB CARD READER**
 | Double-click, Space | Large view                                                                     |
 | Right-click         | Start a forward or backward slideshow in the overview or large view             |
 | Arrow keys, Enter   | Move, select                                                                   |
-| Ctrl+,              | Settings: appearance, font size, language, format, download order and slideshow interval |
+| Ctrl+,              | Settings: appearance, font size, language, format, download order, slideshow interval and thumbnail cache |
 | F1                  | Help in the browser, from [help.en.md](help.en.md) or [help.de.md](help.de.md) |
 
 ## Supported cameras
@@ -142,9 +142,9 @@ Futschi's own files are in these folders:
 | macOS   | `~/Library/Application Support/futschi` | `~/Library/Caches/futschi`             |
 | Windows | `%APPDATA%\futschi`                     | `%LOCALAPPDATA%\futschi`               |
 
-You can delete the cache while Futschi is closed. Your photos stay, but reading the card takes longer
-the next time. Photos and thumbnails appear as folders are read, though the camera may first take
-some time to list a folder. Downloading is available once the whole card has been read.
+Use **Clear thumbnail cache** in the settings to free that space. Your photos and the camera are not
+changed. Reading the card is still quick because its last listing is kept separately, but the
+thumbnails are fetched again as they are shown.
 
 Right-clicking a photo in the overview or large view opens forward and backward slideshow actions.
 They follow the overview's current filter and order, skip videos and stop after the last photo. Each

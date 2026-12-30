@@ -70,7 +70,8 @@ On a Mac, use Cmd instead of Ctrl.
 The gear at the top right opens the settings: light or dark appearance, the font size, German or
 English, the files to download, whether downloads start with the oldest or newest photo and the
 slideshow interval (3, 5, 10 or 30 seconds; 5 by default). Every change applies at once and is
-remembered.
+remembered. **Clear thumbnail cache** deletes the thumbnails saved on this computer to free disk
+space; it does not delete photos, or anything on the camera.
 
 The name of the camera appears when you point at the dot at the top left.
 

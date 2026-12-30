@@ -73,7 +73,9 @@ Auf dem Mac nehmen Sie Cmd statt Strg.
 Das Zahnrad oben rechts öffnet die Einstellungen: helle oder dunkle Darstellung, die
 Schriftgröße, Deutsch oder Englisch, die Dateiformate, ob beim Herunterladen das älteste oder neueste
 Foto zuerst kommt und das Diashow-Intervall (3, 5, 10 oder 30 Sekunden; standardmäßig 5). Jede
-Änderung gilt sofort und bleibt gespeichert.
+Änderung gilt sofort und bleibt gespeichert. **Vorschaubild-Cache löschen** entfernt die auf diesem
+Computer gespeicherten Vorschaubilder, um Speicherplatz freizugeben; Fotos oder etwas auf der Kamera
+wird dabei nicht gelöscht.
 
 Der Name der Kamera erscheint, wenn Sie auf den Punkt oben links zeigen.
 
