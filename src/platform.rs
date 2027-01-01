@@ -56,6 +56,19 @@ pub fn short(dir: &Path) -> String {
     }
 }
 
+/// Gives the windows the app's icon. Many Linux desktops take it from assets/futschi.desktop instead.
+pub fn set_icon() {
+    // The number in assets/icon.rc.
+    #[cfg(windows)]
+    rune::set_app_icon_resource(1);
+    // Futschi works without an icon as well.
+    #[cfg(target_os = "linux")]
+    let _ = rune::set_app_icon(ICON);
+}
+
+#[cfg(target_os = "linux")]
+const ICON: &[u8] = include_bytes!("../assets/icon.ico");
+
 /// Renames without ever replacing `to`.
 pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
     match sys::rename_new(from, to) {
@@ -273,6 +286,12 @@ mod sys {
 mod tests {
     use super::*;
     use crate::camera::fake::TempDir;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_icon_can_be_read() {
+        assert_eq!(rune::set_app_icon(ICON), Ok(()));
+    }
 
     #[test]
     fn renaming_never_replaces() {

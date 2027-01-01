@@ -59,6 +59,16 @@ sudo dnf install libgphoto2        # Fedora
 sudo apt install libgphoto2-6t64   # Ubuntu 24.04
 ```
 
+To start it from the desktop's launcher, with its icon, run this in the unpacked folder:
+
+```sh
+install -Dm755 futschi -t ~/.local/bin
+install -Dm644 futschi.desktop -t ~/.local/share/applications
+install -Dm644 futschi.png -t ~/.local/share/icons/hicolor/256x256/apps
+```
+
+If it doesn't show up, log out and in again. `~/.local/bin` has to be in the `PATH`.
+
 **macOS** 14 or later needs nothing else installed. The Mac needs an Apple processor, M1 or later, shown
 under Apple menu › **About This Mac**; there is no version for Intel Macs. The file is
 `futschi-macos-arm64.zip`.
@@ -218,6 +228,8 @@ futschi.exe with its DLLs and camera drivers into `.local\bin` in your user fold
 
 `cargo install` installs for the system it runs on:
 
+- **Linux**: for the launcher and the icon, also install `futschi.desktop` and `futschi.png` from `assets`
+  as under [Installing](#installing).
 - **macOS**: the result is a plain program, not a Futschi.app, and needs `brew install libgphoto2`
   to talk to cameras.
 - **Windows** needs [MSYS2](https://www.msys2.org) with these packages, and `C:\msys64\clang64\bin`
@@ -225,7 +237,7 @@ futschi.exe with its DLLs and camera drivers into `.local\bin` in your user fold
   Install the packages in an MSYS2 terminal:
 
   ```sh
-  pacman -S mingw-w64-clang-x86_64-{clang,lld,libgphoto2}
+  pacman -S mingw-w64-clang-x86_64-{clang,lld,llvm-tools,libgphoto2}
   ```
 
   Then, in PowerShell:

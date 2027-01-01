@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Futschi
+Comment=Browse the photos on a camera and download them
+Comment[de]=Fotos auf der Kamera ansehen und herunterladen
+Exec=futschi
+Icon=futschi
+Categories=Graphics;Photography;
+StartupWMClass=futschi

@@ -146,6 +146,11 @@ def exports(file):
     return set(re.findall(r"^\s*Name: (\S+)", out, re.M))
 
 
+def has_icon(file):
+    out = subprocess.run(["llvm-readobj", "--coff-resources", file], check=True, capture_output=True, text=True).stdout
+    return "Type: GROUP_ICON" in out
+
+
 def check_closed(suffix):
     """Stops if futschi runs from the folder to replace: Windows would only let part of it be deleted."""
     program = DIST / f"futschi-windows-x86_64{suffix}" / "futschi.exe"
@@ -167,6 +172,8 @@ def pack(profile, suffix):
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     todo = [shutil.copy2(ROOT / "target" / TARGET / profile / "futschi.exe", out)]
+    if not has_icon(todo[0]):
+        raise SystemExit("futschi.exe has no icon; see build.rs")
     for pattern in DRIVERS:
         [driver] = SYSROOT.glob(pattern)
         to = out / driver.relative_to(SYSROOT)

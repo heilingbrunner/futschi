@@ -34,6 +34,9 @@ def pack(profile, suffix):
     # It loads libgphoto2 by itself, to say so when it is missing; see src/camera/gp.rs.
     if "libgphoto2" in subprocess.run(["readelf", "-d", program], check=True, capture_output=True, text=True).stdout:
         raise SystemExit("futschi is linked with libgphoto2, so it won't start without it")
+    # For the launcher and the dock; README.md says where they go.
+    shutil.copy2(ROOT / "assets/futschi.desktop", out)
+    shutil.copy2(ROOT / "assets/futschi.png", out)
     shutil.copy2(ROOT / "README.md", out)
     shutil.copy2(ROOT / "LICENSE", out)
     archive = DIST / f"{name}.tar.gz"

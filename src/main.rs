@@ -87,6 +87,7 @@ fn app(init: fn() -> App, setup: fn(&mut App, Waker), theme: Theme) -> rune::App
 
 fn main() {
     platform::use_bundled_camera_drivers();
+    platform::set_icon();
     // The window needs its theme before there is any state.
     let theme = if fake_dir().is_some() { Theme::System } else { Settings::load(&Settings::path()).theme };
     app(init, setup, theme).run();
