@@ -258,8 +258,8 @@ GitHub checks every push to `master` (`.github/workflows/checks.yml`) and builds
 2. On GitHub, choose **Actions › Release › Run workflow**. Or push a tag with the same version:
 
    ```sh
-   git tag v0.2.0
-   git push github v0.2.0   # "github" is the name of the remote
+   git tag v0.3.0
+   git push github v0.3.0   # "github" is the name of the remote
    ```
 
 3. Wait for the run to finish. Under **Releases** there is then a draft that only you can see. Try its
